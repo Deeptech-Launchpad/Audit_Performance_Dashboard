@@ -103,6 +103,19 @@ export function attributeTypeBreakdown(all, errTypes) {
   return Object.values(by).sort((a, b) => a.mixed - b.mixed || b.attributes - a.attributes || a.code.localeCompare(b.code));
 }
 
+/** Overview "Top 3 – Product Team": attribute error % when the files have attribute columns, otherwise SKU error %. */
+export function topProduct(members, s) {
+  const ranked = members.filter((x) => x.rank != null);
+  const withAttr = ranked.filter((x) => x.attrsAvailable && x.attrErrorRate != null && x.attrsAudited > 0);
+  const out = (x, i) => ({ id: x.id, name: x.name, rank: i + 1, errorRate: x.errorRate, samples: x.samples, errorSkus: x.errorSkus,
+    attrErrorRate: x.attrErrorRate ?? null, attrErrors: x.attrErrors ?? null, attrsAudited: x.attrsAudited ?? null });
+  if (withAttr.length) {
+    const list = withAttr.filter((x) => x.attrErrorRate <= s.errorTargetPct).sort((a, b) => a.attrErrorRate - b.attrErrorRate || b.attrsAudited - a.attrsAudited || a.attrErrors - b.attrErrors);
+    return { content: list.slice(0, 3).map(out), basis: 'attribute', leftOut: ranked.length - withAttr.length };
+  }
+  return { content: ranked.filter((x) => x.level === 'good').slice(0, 3).map(out), basis: 'sku', leftOut: 0 };
+}
+
 /** "Best auditor" order, used by the Overview Top 3 and the champion pop-up: most error types found, then more SKUs with errors, then more SKUs audited. */
 export const byErrorsFound = (a, b) => b.classifications - a.classifications || b.errorSkus - a.errorSkus || b.skusAudited - a.skusAudited || String(a.name).localeCompare(String(b.name));
 
@@ -284,12 +297,14 @@ export function overview(recs, errTypes, s, today) {
     levels, content: members.map((x) => ({ id: x.id, name: x.name, samples: x.samples, errorSkus: x.errorSkus, errorRate: x.errorRate, level: x.level, rank: x.rank ?? null, skus: x.skus })),
     audit: auditors.map((x) => ({ id: x.id, name: x.name, skusAudited: x.skusAudited, records: x.records, pendingCases: x.pendingCases })),
     // Top 3 on the Overview.
-    //   Product team: only people who are AT OR UNDER the error target (the same "on target" rule as everywhere), lowest error % first, among people with
-    //                 enough audited SKUs (the same ranking as the Product Team page). Fewer than 3 people can show; nobody under the target = empty list.
+    //   Product team (user's choice "B", 30 Nov 2026): ATTRIBUTE based - lowest attribute error % first (attributes with errors ÷ attributes audited,
+    //                 the errors incl. the attributes named in the audit comments), among people with enough audited SKUs, at or under the set error rate.
+    //                 Ties: more attributes audited first. When the selected files have no attribute columns, it falls back to the SKU error % (basis 'sku').
+    //                 Fewer than 3 people can show; nobody under the set error rate = empty list.
     //   Audit team:   the auditors who FOUND THE MOST ERROR TYPES = error classifications recorded (a SKU with two error types counts 2).
     //                 Ties: more SKUs with errors, then more SKUs audited. Auditors who found none are left out.
     top: {
-      content: members.filter((x) => x.rank != null && x.level === 'good').slice(0, 3).map((x) => ({ id: x.id, name: x.name, errorRate: x.errorRate, samples: x.samples, errorSkus: x.errorSkus, rank: x.rank })),
+      ...topProduct(members, s),
       ranked: members.filter((x) => x.rank != null).length, // people with enough audited SKUs to be ranked at all (tells "nobody ranked yet" from "nobody under the target")
       audit: auditors.filter((x) => x.classifications > 0).sort(byErrorsFound).slice(0, 3)
         .map((x) => ({ id: x.id, name: x.name, errorSkus: x.errorSkus, classifications: x.classifications, skusAudited: x.skusAudited, records: x.records })),

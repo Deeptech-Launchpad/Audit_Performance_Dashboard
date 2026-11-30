@@ -127,10 +127,13 @@ export default function Overview() {
             </div>
 
             <div className="grid g2 mt">
-              <Card title="Top 3 – Product Team" info={`Up to three people whose error percentage (SKUs with errors ÷ audited SKUs) is at or under the set error rate of ${target}%, lowest first. Only people with at least ${d.top.minSample} audited SKUs are counted, so a lucky small sample does not win. If fewer than three people are under it, fewer are shown.`}>
+              <Card title="Top 3 – Product Team" info={d.top.basis === 'attribute'
+                ? `Attribute based: up to three people with the lowest attribute error % (attributes with errors ÷ attributes audited – the wrong attributes include the ones named in the audit comments), at or under the set error rate of ${target}%. Only people with at least ${d.top.minSample} audited SKUs are counted. Equal % – more attributes audited first.${d.top.leftOut ? ` ${d.top.leftOut} person(s) are left out because their files have no attribute columns.` : ''}`
+                : `The selected files have no attribute columns, so this uses the SKU error % (SKUs with errors ÷ audited SKUs), at or under ${target}%, lowest first. Only people with at least ${d.top.minSample} audited SKUs are counted.`}>
                 {d.top.content.length ? (
                   <ol className="lr-list">{d.top.content.map((m, i) => (
-                    <ListRow key={m.id ?? m.name} n={i + 1} name={m.name} to={personLink('/content', 'builderId', m.id)} valueText={pct(m.errorRate)} line={`${m.errorSkus} of ${m.samples} audited SKUs had errors`} />))}</ol>
+                    <ListRow key={m.id ?? m.name} n={i + 1} name={m.name} to={personLink('/content', 'builderId', m.id)} valueText={pct(d.top.basis === 'attribute' ? m.attrErrorRate : m.errorRate)}
+                      line={d.top.basis === 'attribute' ? `${num(m.attrErrors)} of ${num(m.attrsAudited)} audited attributes had errors · ${m.samples} SKUs` : `${m.errorSkus} of ${m.samples} audited SKUs had errors`} />))}</ol>
                 ) : d.top.ranked ? <div className="empty">Nobody is at or under the {target}% error rate yet.</div>
                   : <div className="empty">Nobody has {d.top.minSample} or more audited SKUs yet, so nobody can be ranked fairly.</div>}
                 <div className="mt-s"><Link to={withFilters('/content')}>See everyone on the Product Team page →</Link></div>
