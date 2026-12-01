@@ -10,13 +10,14 @@ import { ptClass, reauditPassed, classifyFollowUp } from '../src/services/follow
 const S = DEFAULT_SETTINGS;
 
 test('combined PT statuses are read word by word; | and / are the same', () => {
-  assert.equal(ptClass('Updated|Not Updated', S), 'pending');   // was "Unrecognised"
-  assert.equal(ptClass('Updated|Not updated', S), 'pending');
+  // "Updated/Not Updated" = OK (Audit Manager, 1 Dec 2026: first attribute updated, the second one not -> accepted)
+  assert.equal(ptClass('Updated|Not Updated', S), 'completed');
+  assert.equal(ptClass('Updated|Not updated', S), 'completed');
   assert.equal(ptClass('Not Updated/Checked', S), 'pending');   // part of the work not done
   assert.equal(ptClass('Not Updated/Updated', S), 'pending');
   assert.equal(ptClass('Checked/Updated', S), 'completed');
   assert.equal(ptClass('Updated/Checked', S), 'completed');
-  assert.equal(ptClass('Updated / Not Updated', S), 'pending');  // the Admin's own entry still matches with spaces
+  assert.equal(ptClass('Updated / Not Updated', S), 'completed'); // the Admin's own entry still matches with spaces
   assert.equal(ptClass('updated', S), 'completed');
   assert.equal(ptClass('In progress/Updated', S), 'unmapped');   // an unknown word is never guessed
   assert.equal(ptClass('Something else', S), 'unmapped');
@@ -80,7 +81,7 @@ test('rule on: only errors the re-audit checked (and PT did not say Not Updated)
   assert.equal(ea.totals.errorSkus, 3);
   // the PT & Re-Audit page still lists the waiting one (it is a follow-up case)
   const fu = (await api('GET', '/api/follow-ups')).body;
-  assert.equal(fu.pt.pending, 2);                                                        // R4 "Updated|Not Updated" (no longer "Unrecognised") + R5 "Not Updated"
+  assert.equal(fu.pt.pending, 1);                                                        // R5 "Not Updated" (R4 "Updated|Not Updated" means OK since Dec 2026)
   assert.equal(fu.pt.unmapped ?? 0, 0);
   assert.equal(fu.reaudit.passed, 3); assert.equal(fu.reaudit.issues, 1);
   await api('PUT', '/api/settings', { ...s, countErrorsAfterReaudit: false });

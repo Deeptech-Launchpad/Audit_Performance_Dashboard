@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ANIMATE } from '../lib/motion.js';
-import { LEVELS, num } from '../lib/format.js';
+import { LEVELS, num, pct } from '../lib/format.js';
+import { useMeta } from '../lib/filters.jsx';
 
 const ICONS = {
   overview: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
@@ -18,6 +19,7 @@ const ICONS = {
   search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',
   x: 'M18 6L6 18M6 6l12 12', menu: 'M3 6h18M3 12h18M3 18h18', logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
   chart: 'M3 3v18h18M7 14l4-4 3 3 5-6',
+  gap: 'M10 3H5a2 2 0 0 0-2 2v5M14 21h5a2 2 0 0 0 2-2v-5M21 10V5a2 2 0 0 0-2-2h-5M3 14v5a2 2 0 0 0 2 2h5M9 12h6',
   note: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM8 8h8M8 12h5',
   eye: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   eyeOff: 'M17.9 17.9A10.8 10.8 0 0 1 12 20c-7 0-11-8-11-8a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 8 11 8a19.9 19.9 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2M1 1l22 22',
@@ -90,11 +92,23 @@ export function AnimatedValue({ value }) {
   if (done || shown == null) return <>{value}</>;
   return <>{shown.toLocaleString('en-IN', { minimumFractionDigits: parsed.dec, maximumFractionDigits: parsed.dec })}{parsed.suffix}</>;
 }
-export function Kpi({ label, value, sub, info, tone, delta }) {
+/** Colour of an error %: green = at or under the set error rate, orange = up to rate + warning margin, red = above (Settings -> Rules). */
+export function useRateTone() {
+  const m = useMeta(); const t = m?.settings?.errorTargetPct ?? 5; const w = m?.settings?.watchMarginPct ?? 15;
+  return (r) => (r == null || Number.isNaN(Number(r)) ? '' : r <= t ? 'good' : r <= t + w ? 'watch' : 'improve');
+}
+/** An error % in its colour (green / orange / red). */
+export function ErrPct({ v, plain }) {
+  const tone = useRateTone()(v);
+  const Tag = plain ? 'span' : 'b';
+  return <Tag className={tone ? `rate rate-${tone}` : undefined}>{pct(v)}</Tag>;
+}
+export function Kpi({ label, value, sub, info, tone, delta, rate }) {
+  const rt = useRateTone()(rate);
   return (
     <div className={`card kpi ${tone ? 'tone-' + tone : ''}`}>
       <div className="lbl">{label}{info && <Info text={info} />}</div>
-      <div className="val"><AnimatedValue value={value} />{delta}</div>
+      <div className={`val ${rt ? `rate rate-${rt}` : ''}`}><AnimatedValue value={value} />{delta}</div>
       {sub && <div className="sub">{sub}</div>}
     </div>
   );

@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ANIMATE } from '../lib/motion.js';
 import { num, pct } from '../lib/format.js';
-import { AnimatedValue, Info } from './ui.jsx';
+import { AnimatedValue, Info, useRateTone } from './ui.jsx';
 import { Tip, codeColor } from './charts.jsx';
 
 /** good / watch / improve for a team-level error rate */
@@ -47,15 +47,15 @@ export function MistakeList({ types, total, linkFor, limit = 6 }) {
 }
 
 /** A key number. The whole tile is one click target (a stretched button/link) so the (i) help button inside it stays a separate control. */
-export function StatTile({ label, value, sub, info, tone, to, onClick, hint }) {
-  const act = to || onClick;
+export function StatTile({ label, value, sub, info, tone, to, onClick, hint, rate }) {
+  const act = to || onClick; const rt = useRateTone()(rate);
   const ariaGo = `${label}: ${typeof value === 'string' ? value : num(value)}. ${hint || 'Open details'}`;
   return (
     <div className={`stat ${tone ? `tone-${tone}` : ''} ${act ? 'clickable' : ''}`}>
       {to && <Link className="stat-hit" to={to} aria-label={ariaGo} title={hint} />}
       {onClick && <button type="button" className="stat-hit" onClick={onClick} aria-label={ariaGo} title={hint} />}
       <div className="stat-lbl">{label}{info && <Info text={info} />}</div>
-      <div className={`stat-val ${typeof value === 'string' && /[a-z]/i.test(value) ? 'is-text' : ''}`}><AnimatedValue value={value} /></div>
+      <div className={`stat-val ${typeof value === 'string' && /[a-z]/i.test(value) ? 'is-text' : rt ? `rate rate-${rt}` : ''}`}><AnimatedValue value={value} /></div>
       {sub && <div className="stat-sub">{sub}</div>}
       {act && <span className="stat-go" aria-hidden="true">↗</span>}
     </div>
@@ -87,12 +87,13 @@ export function ErrorTrend({ data, target, height = 250 }) {
 }
 
 /** One line of a Top 5 list: rank, name (a link), a short note, and the figure on the right. */
-export function ListRow({ n, name, to, line, valueText }) {
+export function ListRow({ n, name, to, line, valueText, rate }) {
+  const rt = useRateTone()(rate);
   return (
     <li className="lr">
       <span className="lr-n">{n}</span>
       <div className="lr-main"><Link to={to} className="lr-name">{name}</Link><div className="lr-line">{line}</div></div>
-      <b className="lr-val">{valueText}</b>
+      <b className={`lr-val ${rt ? `rate rate-${rt}` : ''}`}>{valueText}</b>
     </li>
   );
 }

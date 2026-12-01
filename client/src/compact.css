@@ -145,3 +145,6 @@ body { font-size: 13px; }
 
 /* SKU details: attributes counted as errors (from Attribute/Field or found in the audit comment) */
 .attr-list { display: flex; flex-wrap: wrap; gap: 4px; }
+
+/* Error % numbers in their colour on every page: green = lowest, orange = moderate, red = high error rate */
+.rate.rate-good { color: var(--good) !important; } .rate.rate-watch { color: var(--watch) !important; } .rate.rate-improve { color: var(--improve) !important; }

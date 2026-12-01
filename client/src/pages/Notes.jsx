@@ -56,7 +56,6 @@ function Respond({ note, onDone }) {
       <div className="row gap-s mt-s">
         {note.status !== 'in_progress' && <button className="btn small" disabled={busy} onClick={() => go('in_progress')}>▶ Start working</button>}
         {note.status !== 'done' && <button className="btn small primary" disabled={busy} onClick={() => go('done')}>✔ Mark done</button>}
-        {note.status !== 'wont_do' && <button className="btn small" disabled={busy} onClick={() => go('wont_do')}>Won’t do</button>}
         {(note.status === 'done' || note.status === 'wont_do') && <button className="btn small" disabled={busy} onClick={() => go('new')}>Re-open</button>}
         <button className="btn small" disabled={busy || reply === (note.reply || '')} onClick={() => go(null)}>Save reply only</button>
         <button className="btn small link" onClick={onDone}>Close</button>
@@ -105,13 +104,13 @@ function NoteCard({ note, canManage, onEdit, reload }) {
 export default function Notes() {
   const { user } = useAuth();
   const st = useApi('/api/notes');
-  const [tab, setTab] = useState('open'); const [kind, setKind] = useState(''); const [onlyMine, setOnlyMine] = useState(false);
+  const [tab, setTab] = useState('all'); const [kind, setKind] = useState(''); const [onlyMine, setOnlyMine] = useState(false);
   const [form, setForm] = useState(null); // null | {} (new) | note (edit)
   const data = st.data;
   const list = useMemo(() => (data?.notes || []).filter((n) =>
-    (tab === 'all' || (tab === 'open' ? ['new', 'in_progress'].includes(n.status) : n.status === tab))
+    (tab === 'all' || n.status === tab)
     && (!kind || n.kind === kind) && (!onlyMine || n.mine)), [data, tab, kind, onlyMine]);
-  const c = data?.counts || {};
+  const c = { all: data?.notes?.length ?? 0 }; for (const n of data?.notes || []) c[n.status] = (c[n.status] || 0) + 1;
   const canManage = !!data?.canManage;
   return (
     <>
@@ -119,14 +118,14 @@ export default function Notes() {
         <button className="btn primary" onClick={() => setForm({})}><span aria-hidden="true">＋</span> New note</button>
       </PageHeader>
       <div className="toolbar row mb">
-        <Tabs value={tab} onChange={setTab} items={[['open', `Open (${c.open ?? 0})`], ['done', `Done (${c.done ?? 0})`], ['wont_do', `Won’t do (${c.wont_do ?? 0})`], ['all', `All (${c.all ?? 0})`]]} />
+        <Tabs value={tab} onChange={setTab} items={[['all', `All (${c.all})`], ['new', `Open (${c.new ?? 0})`], ['in_progress', `In progress (${c.in_progress ?? 0})`], ['done', `Done (${c.done ?? 0})`]]} />
         <span className="grow" />
         <select aria-label="Type" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">All types</option>{Object.entries(KINDS).map(([k, [ic, l]]) => <option key={k} value={k}>{ic} {l}</option>)}</select>
         <label className="row gap-s small"><input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} /> Only my notes</label>
       </div>
       {st.error ? <ErrorBox error={st.error} retry={st.reload} /> : !data ? <Loading /> : !list.length ? (
-        <Empty title={tab === 'open' ? 'No open notes 🎉' : 'Nothing here'}>
-          {tab === 'open' ? <>Everything is handled. Found a problem or have an idea? <button className="btn link" onClick={() => setForm({})}>Add a note</button></> : 'Try another tab or filter.'}
+        <Empty title={tab === 'new' || tab === 'all' ? 'No notes here 🎉' : 'Nothing here'}>
+          {tab === 'new' || tab === 'all' ? <>Everything is handled. Found a problem or have an idea? <button className="btn link" onClick={() => setForm({})}>Add a note</button></> : 'Try another tab or filter.'}
         </Empty>
       ) : (
         <div className="note-list">{list.map((n) => <NoteCard key={n.id} note={n} canManage={canManage} onEdit={setForm} reload={st.reload} />)}</div>

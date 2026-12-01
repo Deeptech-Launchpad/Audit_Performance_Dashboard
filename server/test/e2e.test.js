@@ -192,7 +192,7 @@ t('uploading the same file again: everything is recognised as duplicate and noth
 t('a later version with progress is detected as changed: update vs skip is the reviewer\'s choice', async () => {
   const buf = variant((rows) => {
     const h = rows[0]; const ci = (n) => h.indexOf(n);
-    const i = rows.findIndex((r, k) => k > 0 && /not updated/i.test(r[ci('PT Status')]));
+    const i = rows.findIndex((r, k) => k > 0 && /^\s*not updated\s*$/i.test(r[ci('PT Status')])); // exactly "Not Updated" ("Updated/Not Updated" means OK since Dec 2026)
     rows[i][ci('PT Status')] = 'Updated';
     globalThis.__changedSku = rows[i][0];
   });

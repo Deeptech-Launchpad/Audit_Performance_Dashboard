@@ -19,12 +19,13 @@ import Upload from './pages/Upload.jsx';
 import Reports from './pages/Reports.jsx';
 import Settings from './pages/Settings.jsx';
 import Notes from './pages/Notes.jsx';
+import Gaps from './pages/Gaps.jsx';
 const SourceView = lazy(() => import('./pages/SourceView.jsx')); // the source PDF with the value marked (opened in a new tab)
 
 const PERMS = { upload: ['admin', 'manager', 'leader'], undoUpload: ['admin', 'manager'], report: ['admin', 'manager', 'leader'], settings: ['admin'], users: ['admin'] };
 
 const NAV = [
-  ['/', 'Overview', 'overview'], ['/content', 'Product Team', 'users'], ['/categories', 'Category Performance', 'table'], ['/audit', 'Audit Team', 'audit'], ['/errors', 'Error Analysis', 'error'],
+  ['/', 'Overview', 'overview'], ['/content', 'Product Team', 'users'], ['/categories', 'Category Performance', 'table'], ['/audit', 'Audit Team', 'audit'], ['/errors', 'Error Analysis', 'error'], ['/gaps', 'Gap & Similar', 'gap'],
   ['/follow-ups', 'PT & Re-Audit', 'clock'], ['/upload', 'Upload Audit Files', 'upload'], ['/reports', 'Weekly Reports', 'report'], ['/notes', 'Feedback board', 'note'], ['/settings', 'Settings', 'settings'],
 ];
 
@@ -70,7 +71,7 @@ function Shell({ user, onLogout }) {
             <div className="searchbar"><SearchBox /></div>
             <div className="page" key={loc.pathname}><Routes>
               <Route path="/" element={<Overview />} /><Route path="/content" element={<ContentTeam />} /><Route path="/categories" element={<Categories />} /><Route path="/audit" element={<AuditTeam />} />
-              <Route path="/errors" element={<ErrorAnalysis />} /><Route path="/follow-ups" element={<FollowUps />} /><Route path="/records" element={<Navigate to="/" replace />} />
+              <Route path="/errors" element={<ErrorAnalysis />} /><Route path="/gaps" element={<Gaps />} /><Route path="/follow-ups" element={<FollowUps />} /><Route path="/records" element={<Navigate to="/" replace />} />
               <Route path="/upload" element={<Upload />} /><Route path="/reports" element={<Reports />} /><Route path="/settings" element={<Settings />} />{board && <Route path="/notes" element={<Notes />} />}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes></div>

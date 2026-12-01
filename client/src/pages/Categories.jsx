@@ -3,7 +3,7 @@ import { useApi } from '../lib/api.js';
 import { useFilters } from '../lib/filters.jsx';
 import { num, pct } from '../lib/format.js';
 import FilterBar from '../components/FilterBar.jsx';
-import { Async, Card, DataTable, Drawer, Icon, Info, Kpi, PageHeader, Tabs } from '../components/ui.jsx';
+import { Async, Card, DataTable, Drawer, ErrPct, Icon, Info, Kpi, PageHeader, Tabs } from '../components/ui.jsx';
 
 const ALLOWED = ['from', 'to', 'week', 'month', 'uploadId', 'project', 'auditorId'];
 
@@ -28,7 +28,7 @@ const initials = (n) => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map((
 
 const Avatar = ({ name, size = 34 }) => <span className="avatar" style={{ width: size, height: size, background: COLORS[hash(name) % COLORS.length], fontSize: size * 0.38 }} aria-hidden="true">{initials(name)}</span>;
 const Rating = ({ t }) => <span className={`badge ${RATING[t].cls}`}>{RATING[t].dot} {RATING[t].label}</span>;
-const Rate = ({ m }) => (m.samples ? <b>{pct(m.errorRate)}</b> : <span className="muted">–</span>);
+const Rate = ({ m }) => (m.samples ? <ErrPct v={m.errorRate} /> : <span className="muted">–</span>);
 
 export default function Categories() {
   const { params } = useFilters(ALLOWED);
@@ -135,7 +135,7 @@ function Body({ d }) {
                   const m = cell(c, p);
                   if (!m) return <td key={c.name} className="num muted">·</td>;
                   return <td key={c.name} className={`num cell-${RATING[m.tier].cls}`} title={`${p.name} in ${c.name}: ${RATING[m.tier].label}. ${m.skus} SKUs built, ${m.samples} checked, ${m.errorSkus} with mistakes.`}>
-                    {m.samples ? <><b>{pct(m.errorRate)}</b> <span className="small">({m.samples})</span></> : '–'}</td>;
+                    {m.samples ? <><ErrPct v={m.errorRate} /> <span className="small">({m.samples})</span></> : '–'}</td>;
                 })}</tr>))}</tbody>
           </table></div>
           {d.categories.length > 12 && <button className="btn link" onClick={() => setShowAll(!showAll)}>{showAll ? 'Show only the 12 biggest categories' : `Show all ${d.categories.length} categories`}</button>}
@@ -165,7 +165,7 @@ function CategoryCard({ c, i, onOpen, more = 'See everyone in this category →'
             <div className="small muted">{best.samples ? `${best.samples} of their SKUs checked` : 'none of their SKUs checked yet'}</div>
             <div className="meter" title={`${pct(best.errorRate)} of their checked SKUs had a mistake`}><i className={`fill-${RATING[best.tier].cls}`} style={{ '--w': `${Math.min(100, best.errorRate ?? 0)}%` }} /></div>
           </div>
-          <div className="cat-rate"><b>{best.samples ? pct(best.errorRate) : '–'}</b><span>mistakes</span></div>
+          <div className="cat-rate">{best.samples ? <ErrPct v={best.errorRate} /> : <b>–</b>}<span>mistakes</span></div>
         </div>
       ) : <div className="cat-best muted">No one to suggest yet.</div>}
       {others.length > 0 && <div className="cat-line"><span className="muted small">Also great:</span> {others.map((m) => <span key={m.name} className="tag"><b>{m.name}</b> {pct(m.errorRate)}</span>)}</div>}
@@ -198,12 +198,12 @@ function CategoryDrawer({ c, s, onClose }) {
     { key: 'tier', label: 'Rating', sort: (m) => Object.keys(RATING).indexOf(m.tier), render: (m) => <Rating t={m.tier} /> },
     { key: 'skus', label: 'SKUs built', num: true }, { key: 'samples', label: 'Checked', num: true }, { key: 'errorSkus', label: 'With mistakes', num: true },
     { key: 'errorRate', label: 'Mistake rate', num: true, sort: (m) => m.errorRate, render: (m) => <Rate m={m} /> },
-    { key: 'attr', label: <>Attribute mistake rate <Info text="Attributes with mistakes ÷ attributes checked, for this person in this category." /></>, num: true, sort: (m) => m.attrErrorRate, render: (m) => (m.attrsAvailable && m.attrErrorRate != null ? pct(m.attrErrorRate) : '–') },
+    { key: 'attr', label: <>Attribute mistake rate <Info text="Attributes with mistakes ÷ attributes checked, for this person in this category." /></>, num: true, sort: (m) => m.attrErrorRate, render: (m) => (m.attrsAvailable && m.attrErrorRate != null ? <ErrPct v={m.attrErrorRate} /> : '–') },
   ];
   return (
     <Drawer title={c.name} onClose={onClose} wide>
       <div className="grid g3 mb">
-        <Kpi label="SKUs" value={num(c.skus)} /><Kpi label="Checked" value={num(c.samples)} /><Kpi label="Mistake rate" value={pct(c.errorRate)} sub={`${num(c.errorSkus)} SKUs with mistakes`} />
+        <Kpi label="SKUs" value={num(c.skus)} /><Kpi label="Checked" value={num(c.samples)} /><Kpi label="Mistake rate" value={pct(c.errorRate)} rate={c.errorRate} sub={`${num(c.errorSkus)} SKUs with mistakes`} />
       </div>
       <Card title={c.isProject ? 'Everyone in this project' : 'Everyone in this category'} info={`Great = ${s.minCat} or more SKUs checked and ${s.target}% mistakes or fewer. Best first.`} flush>
         <div className="card-b"><DataTable columns={cols} rows={c.members} pageSize={20} rowKey={(m) => m.name} /></div>

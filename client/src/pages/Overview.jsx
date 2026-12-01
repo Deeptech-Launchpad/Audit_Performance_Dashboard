@@ -42,7 +42,7 @@ function Hero({ d, margin }) {
       </div>
       <div className="hero-fig">
         <div className="hero-fig-lbl">Team error rate <Info text="SKUs with errors ÷ samples audited × 100. A SKU with several mistakes still counts once." /></div>
-        <div className="hero-num" aria-label={`Team error rate ${pct(k.errorRate)}`}><AnimatedValue value={pct(k.errorRate)} /></div>
+        <div className={`hero-num ${tone ? `rate rate-${tone}` : ''}`} aria-label={`Team error rate ${pct(k.errorRate)}`}><AnimatedValue value={pct(k.errorRate)} /></div>
         <div className="hero-status">
           {tone && <span className={`badge ${LEVELS[tone].cls}`}><span aria-hidden="true">{LEVELS[tone].icon}</span> {LEVELS[tone].label}</span>}
           <span className="hero-target">Error rate: {d.target}% or lower</span>
@@ -86,6 +86,8 @@ export default function Overview() {
                   info={k.afterReaudit
                     ? `Audited SKUs with at least one error that the re-audit confirmed: re-audit comment written (“ok” or the re-auditor’s notes) and PT did not answer “Not Updated”. A SKU with 3 errors still counts as 1 SKU.${k.waitingSkus ? ` ${k.waitingSkus} more SKU${k.waitingSkus === 1 ? ' has' : 's have'} errors that are not confirmed yet (re-audit pending, or PT “Not Updated”); they are left out, because the audit itself may be wrong.` : ''} The rule is in Settings → Rules.`
                     : 'Audited SKUs with at least one error. A SKU with 3 errors still counts as 1 SKU.'} />
+                <StatTile label="SKU error %" value={k.samples ? pct(k.errorRate) : 'Not available'} rate={k.samples ? k.errorRate : null} sub="SKUs with errors ÷ samples audited"
+                  info={`SKU error % = SKUs with errors (${num(k.errorSkus)}) ÷ samples audited (${num(k.samples)}) × 100. A SKU with several mistakes counts once. Green = at or under the set error rate (${d.target}%), orange = moderate, red = high.`} />
                 {k.afterReaudit && (
                   <StatTile label="Errors not confirmed" value={num(k.waitingSkus)} tone={k.waitingSkus ? 'watch' : 'good'} sub="re-audit pending or PT “Not Updated” – not counted" hint="See the SKUs"
                     onClick={k.waitingSkus ? () => openRecords({ title: 'Errors not counted yet (not confirmed by re-audit)', params: { ...params, unconfirmed: '1' } }) : undefined}
@@ -96,9 +98,6 @@ export default function Overview() {
                 <StatTile label="Pending PT cases" value={num(k.pendingPt)} tone={k.pendingPt ? 'watch' : 'good'} sub={k.ptNotRecorded ? `+ ${k.ptNotRecorded} with no status recorded` : 'waiting for the PT team'} hint="See the SKUs"
                   onClick={k.pendingPt ? () => openRecords({ title: 'PT cases still waiting', params: { ...params, ptClass: 'pending' } }) : undefined}
                   info="Audit findings whose PT status says the correction is not (fully) done. Meaning of each status is set in Settings." />
-                <StatTile label="Pending re-audits" value={num(k.pendingReaudit)} tone={k.pendingReaudit ? 'watch' : 'good'} sub="fixed, but not re-checked yet" hint="See the SKUs"
-                  onClick={k.pendingReaudit ? () => openRecords({ title: 'Re-audits still to do', params: { ...params, reauditState: 'pending' } }) : undefined}
-                  info="PT has fixed the item but there is no re-audit comment yet." />
               </div>
             ) : (
               <div key="attr">
@@ -110,7 +109,7 @@ export default function Overview() {
                   <StatTile label="Attributes with errors" value={num(k.attrErrors)} tone={k.attrErrors ? 'improve' : 'good'} to={withFilters('/errors')} hint="See which attributes"
                     sub={k.otherFieldErrors ? `+ ${k.otherFieldErrors} other field${k.otherFieldErrors === 1 ? '' : 's'} (e.g. Source)` : 'marked wrong by the auditors'}
                     info="Attributes named in the Attribute/Field column that are real attributes of the SKU. One attribute on one SKU counts once, however many error codes it has. Names that are not attributes of the SKU (like ‘Source’ or ‘All’) are shown separately." />
-                  <StatTile label="Attribute error %" value={k.attrsAvailable ? pct(k.attrErrorRate) : 'Not available'} sub="with errors ÷ audited" info={NA_ATTR} />
+                  <StatTile label="Attribute error %" value={k.attrsAvailable ? pct(k.attrErrorRate) : 'Not available'} rate={k.attrsAvailable ? k.attrErrorRate : null} sub="with errors ÷ audited" info={NA_ATTR} />
                 </div>
               </div>)}
 
@@ -132,7 +131,7 @@ export default function Overview() {
                 : `The selected files have no attribute columns, so this uses the SKU error % (SKUs with errors ÷ audited SKUs), at or under ${target}%, lowest first. Only people with at least ${d.top.minSample} audited SKUs are counted.`}>
                 {d.top.content.length ? (
                   <ol className="lr-list">{d.top.content.map((m, i) => (
-                    <ListRow key={m.id ?? m.name} n={i + 1} name={m.name} to={personLink('/content', 'builderId', m.id)} valueText={pct(d.top.basis === 'attribute' ? m.attrErrorRate : m.errorRate)}
+                    <ListRow key={m.id ?? m.name} n={i + 1} name={m.name} to={personLink('/content', 'builderId', m.id)} valueText={pct(d.top.basis === 'attribute' ? m.attrErrorRate : m.errorRate)} rate={d.top.basis === 'attribute' ? m.attrErrorRate : m.errorRate}
                       line={d.top.basis === 'attribute' ? `${num(m.attrErrors)} of ${num(m.attrsAudited)} audited attributes had errors · ${m.samples} SKUs` : `${m.errorSkus} of ${m.samples} audited SKUs had errors`} />))}</ol>
                 ) : d.top.ranked ? <div className="empty">Nobody is at or under the {target}% error rate yet.</div>
                   : <div className="empty">Nobody has {d.top.minSample} or more audited SKUs yet, so nobody can be ranked fairly.</div>}

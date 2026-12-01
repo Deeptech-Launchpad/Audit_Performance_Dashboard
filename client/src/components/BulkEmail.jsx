@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { api, useApi } from '../lib/api.js';
 import { pct } from '../lib/format.js';
-import { Alert, Async, Modal } from './ui.jsx';
+import { Alert, Async, ErrPct, Modal } from './ui.jsx';
 
 const GROUP = {
   achieved: { title: '🎉 Appreciation email – lowest error rate', intro: 'Everyone with the lowest error rate gets a personal congratulations email with their own results and their PDF report.' },
@@ -47,7 +47,7 @@ export default function BulkEmail({ group, params, onClose }) {
                     <tr key={m.id}>
                       <td><input type="checkbox" aria-label={`Send to ${m.name}`} checked={!!pick[m.id]} onChange={(e) => setPick({ ...pick, [m.id]: e.target.checked })} /></td>
                       <td><b>{m.name}</b><div className="small muted">{m.errorSkus} of {m.samples} audited SKUs had errors</div></td>
-                      <td className="num">{pct(m.errorRate)}</td>
+                      <td className="num"><ErrPct v={m.errorRate} /></td>
                       <td><input type="text" inputMode="email" aria-label={`Email of ${m.name}`} value={mails[m.id] || ''} onChange={(e) => setMails({ ...mails, [m.id]: e.target.value })} placeholder="name@company.com"
                         style={{ width: '100%', minWidth: 200, borderColor: pick[m.id] && !okEmail(mails[m.id]) ? 'var(--improve)' : undefined }} /></td>
                       <td className="small">{r ? (r.ok ? <span className="badge good">✔ Sent</span> : <span className="badge improve" title={r.error}>Not sent – {r.error}</span>) : <span className="muted">—</span>}</td>

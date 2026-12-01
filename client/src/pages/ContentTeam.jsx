@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useApi } from '../lib/api.js';
 import { useFilters } from '../lib/filters.jsx';
 import { pct, num, weekLabel } from '../lib/format.js';
-import { Async, Card, DataTable, Drawer, Info, Kpi, LevelBadge, PageHeader, Tabs, AttrNotice } from '../components/ui.jsx';
+import { Async, Card, DataTable, Drawer, ErrPct, Info, Kpi, LevelBadge, PageHeader, Tabs, AttrNotice } from '../components/ui.jsx';
 
 const NA_ATTR = 'Not available: no file in this selection has attribute columns (Att 1, Raw Val 1, Build Val 1 …). Upload the file that has them (re-uploading an older file adds them).';
 import FilterBar from '../components/FilterBar.jsx';
@@ -41,8 +41,9 @@ function Body({ d, params }) {
     { key: 'samples', label: 'Audited', num: true, title: 'SKUs the Audit Team actually checked' },
     { key: 'sampleRate', label: 'Audited %', num: true, sort: (m) => m.sampleRate, render: (m) => (m.skusAvailable ? pct(m.sampleRate) : <span className="muted">Not available</span>) },
     { key: 'errorSkus', label: 'SKUs with errors', num: true, title: 'Each SKU counted once, even if it has several errors' },
-    { key: 'errorRate', label: 'Error %', num: true, sort: (m) => m.errorRate, render: (m) => <b>{pct(m.errorRate)}</b> },
+    { key: 'errorRate', label: 'Error %', num: true, sort: (m) => m.errorRate, render: (m) => <ErrPct v={m.errorRate} /> },
     { key: 'classifications', label: <>Error classifications <Info text="The number of individual errors recorded. One SKU can have several errors (for example Data Missing and Data Error), so this can be higher than 'SKUs with errors'." /></>, num: true },
+    { key: 'gapRate', label: <>Gap rate <Info text="SKUs with a Gap/Similar or Re_Gap/Similar note ÷ all this person's SKUs × 100 (problems the auditors found outside the sample or during the re-audit). It does not change the error %. Details on the Gap & Similar page." /></>, num: true, sort: (m) => m.gap?.gapRate ?? -1, render: (m) => (m.gap?.gapAnySkus ? <span title={`${m.gap.gapAnySkus} of ${m.gap.skus} SKUs have a Gap or Re-Gap note`}>{pct(m.gap.gapRate)} <span className="muted small">({m.gap.gapAnySkus})</span></span> : <span className="muted">0%</span>) },
     { key: 'level', label: 'Status', sort: (m) => ({ improve: 0, watch: 1, few: 2, good: 3, none: 4 })[m.level], render: (m) => <LevelBadge level={m.level} /> },
     { key: 'topTypes', label: 'Most common mistakes', sort: false, render: (m) => (m.topTypes.length ? m.topTypes.map((t) => <span key={t.code} className="tag" title={t.name}>{t.code} ×{t.classifications}</span>) : <span className="muted">None</span>) },
     { key: 'fb', label: 'Email', sort: false, render: (m) => (m.id == null ? null : <button className={`btn small nowrap ${m.level === 'improve' || m.level === 'good' ? 'primary' : ''}`} onClick={(e) => { e.stopPropagation(); setFb(m); }}>{m.level === 'good' ? '🎉 Appreciate' : m.level === 'improve' ? '✉ Send feedback' : '✉ Feedback'}</button>) },
@@ -56,7 +57,7 @@ function Body({ d, params }) {
     { key: 'attrsEnriched', label: <>Attributes enriched <Info text="Attributes that have a value (Raw Val / Build Val) on this person's SKUs, audited or not." /></>, num: true, sort: (m) => m.attrsEnriched, render: (m) => na(m, num(m.attrsEnriched)) },
     { key: 'attrsAudited', label: <>Attributes audited <Info text="Enriched attributes of the audited SKUs, plus attributes the auditor said were left empty." /></>, num: true, sort: (m) => m.attrsAudited, render: (m) => na(m, num(m.attrsAudited)) },
     { key: 'attrErrors', label: <>Attributes with errors <Info text="Attributes the auditor marked wrong (Attribute/Field column). An attribute on one SKU counts once." /></>, num: true },
-    { key: 'attrErrorRate', label: 'Attribute error %', num: true, sort: (m) => m.attrErrorRate, render: (m) => na(m, <b>{pct(m.attrErrorRate)}</b>) },
+    { key: 'attrErrorRate', label: 'Attribute error %', num: true, sort: (m) => m.attrErrorRate, render: (m) => na(m, <ErrPct v={m.attrErrorRate} />) },
     { key: 'otherFieldErrors', label: <>Other fields <Info text="Names in Attribute/Field that are not attributes of the SKU, for example “Source” or “All”." /></>, num: true },
     { key: 'level', label: 'SKU status', sort: (m) => ({ improve: 0, watch: 1, few: 2, good: 3, none: 4 })[m.level], render: (m) => <LevelBadge level={m.level} /> },
     feedbackCol,
@@ -66,9 +67,9 @@ function Body({ d, params }) {
     <>
       <div className="grid g-kpi mb">
         <Kpi label="SKUs audited" value={num(d.team.samples)} sub={d.team.skusAvailable ? `of ${num(d.team.skus)} SKUs built` : 'Total SKUs: Not available'} info="Audited SKUs are the ones the Audit Team picked and checked. Errors can only be found in these." />
-        <Kpi label="Team error percentage" value={pct(d.team.errorRate)} sub={`${num(d.team.errorSkus)} SKUs with errors`} tone={d.team.errorRate == null ? undefined : d.team.errorRate <= d.target ? 'good' : d.team.errorRate <= d.target + d.watchMargin ? 'watch' : 'improve'} info="SKUs with errors ÷ SKUs audited × 100. A SKU with several errors is counted once." />
+        <Kpi label="Team error percentage" value={pct(d.team.errorRate)} rate={d.team.errorRate} sub={`${num(d.team.errorSkus)} SKUs with errors`} tone={d.team.errorRate == null ? undefined : d.team.errorRate <= d.target ? 'good' : d.team.errorRate <= d.target + d.watchMargin ? 'watch' : 'improve'} info="SKUs with errors ÷ SKUs audited × 100. A SKU with several errors is counted once." />
         <Kpi label="Attributes audited" value={d.team.attrsAvailable ? num(d.team.attrsAudited) : 'Not available'} sub={d.team.attrsAvailable ? `${num(d.team.attrErrors)} with errors` : undefined} info={NA_ATTR} />
-        <Kpi label="Attribute error %" value={d.team.attrsAvailable ? pct(d.team.attrErrorRate) : 'Not available'} info="Attributes with errors ÷ attributes audited × 100." />
+        <Kpi label="Attribute error %" value={d.team.attrsAvailable ? pct(d.team.attrErrorRate) : 'Not available'} rate={d.team.attrsAvailable ? d.team.attrErrorRate : null} info="Attributes with errors ÷ attributes audited × 100." />
         <Kpi label="Error rate" value={`${d.target}% or lower`} sub={`High error rate above ${d.target + d.watchMargin}%`} info="Set by the Admin in Settings." />
       </div>
 
@@ -128,7 +129,7 @@ function MemberDrawer({ m, d, params, onClose, openRecords, onFeedback }) {
       <div className="grid g-kpi mb">
         <Kpi label="Total SKUs" value={m.skusAvailable ? num(m.skus) : 'Not available'} info={m.skusAvailable ? undefined : 'The uploaded file lists only audited SKUs, so the total number assigned cannot be counted.'} />
         <Kpi label="Audited" value={num(m.samples)} sub={m.skusAvailable ? `${pct(m.sampleRate)} of their SKUs` : undefined} info="Audited % = audited SKUs ÷ total SKUs × 100" />
-        <Kpi label="SKUs with errors" value={num(m.errorSkus)} sub={`Error % ${pct(m.errorRate)}`} info="Error % = SKUs with errors ÷ audited SKUs × 100" />
+        <Kpi label="SKUs with errors" value={num(m.errorSkus)} sub={<>Error % <ErrPct v={m.errorRate} /></>} info="Error % = SKUs with errors ÷ audited SKUs × 100" />
         <Kpi label="Error classifications" value={num(m.classifications)} info="Each mistake recorded on a SKU is one classification. One SKU can have several, so this can be higher than the number of SKUs with errors." />
       </div>
 
@@ -136,7 +137,7 @@ function MemberDrawer({ m, d, params, onClose, openRecords, onFeedback }) {
         <Kpi label="Attributes enriched" value={m.attrsAvailable ? num(m.attrsEnriched) : 'Not available'} info={m.attrsAvailable ? 'Attributes with a value on this person\'s SKUs.' : NA_ATTR} />
         <Kpi label="Attributes audited" value={m.attrsAvailable ? num(m.attrsAudited) : 'Not available'} info={m.attrsAvailable ? 'Enriched attributes of the audited SKUs plus attributes the auditor said were left empty.' : NA_ATTR} />
         <Kpi label="Attributes with errors" value={num(m.attrErrors)} sub={m.otherFieldErrors ? `+ ${m.otherFieldErrors} other field(s)` : undefined} info="Attributes the auditor marked wrong. One attribute on one SKU counts once." />
-        <Kpi label="Attribute error %" value={m.attrsAvailable ? pct(m.attrErrorRate) : 'Not available'} info="Attributes with errors ÷ attributes audited × 100." />
+        <Kpi label="Attribute error %" value={m.attrsAvailable ? pct(m.attrErrorRate) : 'Not available'} rate={m.attrsAvailable ? m.attrErrorRate : null} info="Attributes with errors ÷ attributes audited × 100." />
       </div>
 
       <Card title="Mistakes by type" className="mb" info="Attributes: each attribute marked wrong counts once and gets its SKU’s error type, so the bars add up to “Attributes with errors”. When a SKU has two error types (e.g. DE | DM) the file does not say which attribute had which, so those attributes are shown together. Error codes on SKUs: each error code on a SKU counts once (adds up to “Error classifications”). Click a bar to see the SKUs.">

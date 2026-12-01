@@ -51,7 +51,7 @@ function where(f, { dateOnly = false } = {}) {
 }
 
 const BASE = `SELECT r.id, r.upload_id, r.sku_id, r.audit_date, r.week_start, r.month, r.is_sampled, r.has_findings, r.sample_flag, r.error_raw, r.attribute_field,
-    r.audit_comments, r.pt_status, r.pt_comments, r.reaudit_comments, r.gap_similar, r.pt_response, r.cfb_attribute, r.cfb_comments,
+    r.audit_comments, r.pt_status, r.pt_comments, r.reaudit_comments, r.gap_similar, r.re_gap_similar, r.gap_attrs, r.pt_response, r.cfb_attribute, r.cfb_comments,
     b.id AS builder_id, b.name AS builder, a.id AS auditor_id, a.name AS auditor, pt.status_class AS pt_class, ra.state AS ra_state,
     up.has_unsampled, r.attrs_enriched, r.taxonomy
   FROM audit_records r
@@ -60,6 +60,7 @@ const BASE = `SELECT r.id, r.upload_id, r.sku_id, r.audit_date, r.week_start, r.
   JOIN uploads up ON up.id = r.upload_id`;
 
 export const NOT_RECORDED = '(not recorded)';
+const parseList = (s) => { if (!s) return []; try { const v = JSON.parse(s); return Array.isArray(v) ? v : []; } catch { return []; } };
 
 /** Loads records matching the filters. `errTypes` decides which codes count as errors (so changing the legend recalculates everything). */
 export async function loadRecords(db, f, errTypes, { text = false } = {}) {
@@ -91,11 +92,12 @@ export async function loadRecords(db, f, errTypes, { text = false } = {}) {
       codes: codeList, errs: ok ? realErrs : [], waitingErrs: ok ? [] : realErrs, attrs: am.get(r.id) || [], attrInfo: ai.get(r.id) || [], attrsEnriched: r.attrs_enriched == null ? null : Number(r.attrs_enriched),
       taxonomy: r.taxonomy || '', taxonomyKnown: r.taxonomy != null, category: l1Category(r.taxonomy), // L1 category = first part of the PIM Taxonomy; null = unknown
       ptRaw: r.pt_status || '', ptClass: r.pt_class || 'not_applicable', reaudit: r.ra_state || 'not_due', isCase: (r.pt_class || 'not_applicable') !== 'not_applicable',
+      gap: (r.gap_similar || '').trim(), reGap: (r.re_gap_similar || '').trim(), gapAttrs: parseList(r.gap_attrs), // Gap & Similar page
       fullList: !!r.has_unsampled, hasPtResponse: !!String(r.pt_response || '').trim(), // the file this record came from also lists SKUs that were not audited
     };
     if (text) Object.assign(rec, {
       errorRaw: r.error_raw || '', attributeField: r.attribute_field || '', auditComments: r.audit_comments || '', ptComments: r.pt_comments || '',
-      reauditComments: r.reaudit_comments || '', gapSimilar: r.gap_similar || '', ptResponse: r.pt_response || '', cfbAttribute: r.cfb_attribute || '',
+      reauditComments: r.reaudit_comments || '', gapSimilar: r.gap_similar || '', reGapSimilar: r.re_gap_similar || '', ptResponse: r.pt_response || '', cfbAttribute: r.cfb_attribute || '',
       cfbComments: r.cfb_comments || '', sampleFlag: r.sample_flag || '',
     });
     return rec;

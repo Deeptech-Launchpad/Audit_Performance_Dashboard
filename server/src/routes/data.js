@@ -9,6 +9,7 @@ import { getSettings, getErrorTypes } from '../services/settings.js';
 import { nowIn, weekStart, weekEnd, previousPeriod, fmtRange } from '../lib/dates.js';
 import { groupProjects } from '../lib/project.js';
 import { sourceChecks, fetchSourcePdf } from '../services/sources.js';
+import { gapsPage } from '../analytics/gaps.js';
 
 async function ctx(db, req, { text = false } = {}) {
   const f = parseFilters(req.query);
@@ -96,6 +97,25 @@ export function dataRouter(db) {
     res.json({ ...o, previous, target: c.settings.errorTargetPct, empty: c.recs.length === 0, attrMissingFiles: await attrMissingFiles(db, c.recs) });
   }));
 
+  /* ---- Gap & Similar page ---- */
+  const uploadNames = async () => Object.fromEntries((await db.all('SELECT id, original_name FROM uploads')).map((u) => [u.id, u.original_name]));
+  r.get('/gaps', wrap(async (req, res) => {
+    const c = await ctx(db, req);
+    res.json(gapsPage(c.recs, await uploadNames()));
+  }));
+  r.get('/gaps/export', wrap(async (req, res) => {
+    const c = await ctx(db, req); const g = gapsPage(c.recs, await uploadNames());
+    const head = ['SKU ID', 'File', 'Audit date', 'SKU Build By', 'In audit sample', 'Error Type', 'Gap/Similar', 'Re_Gap/Similar', 'Group', 'Attributes named'];
+    const aoa = [head, ...g.notes.map((n) => [n.skuId, n.file, n.auditDate || '', n.builder, n.sampled ? 'Yes' : 'No', n.errorType, n.gap, n.reGap, n.groupName, n.attrs.join(' | ')])];
+    const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [12, 40, 12, 20, 10, 12, 60, 60, 18, 40].map((wch) => ({ wch }));
+    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: aoa.length - 1, c: head.length - 1 } }) };
+    const who = [['Product Team member', 'All SKUs', 'SKUs with Gap note', 'SKUs with Re-Gap note', 'SKUs with any note', 'Gap rate %', 'Most common group'],
+      ...g.members.map((m) => [m.name, m.skus, m.gapSkus, m.reGapSkus, m.gapAnySkus, m.gapRate, m.topGroup || ''])];
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Gap notes'); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(who), 'By person');
+    res.set({ 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': 'attachment; filename="gap-and-similar.xlsx"' });
+    res.send(XLSX.write(wb, { type: 'buffer', bookType: 'xlsx', compression: true }));
+  }));
+
   r.get('/content-team', wrap(async (req, res) => {
     const c = await ctx(db, req);
     res.json({ members: contentTeam(c.recs, c.errTypes, c.settings), team: metrics(c.recs), target: c.settings.errorTargetPct, minSample: c.settings.minSample, watchMargin: c.settings.watchMarginPct, attrMissingFiles: await attrMissingFiles(db, c.recs) });
@@ -148,7 +168,7 @@ export function dataRouter(db) {
   /* ---- SKU audit details ---- */
   const SORT = { skuId: 'skuId', builder: 'builder', auditor: 'auditor', auditDate: 'auditDate', errorRaw: 'errorRaw', attributeField: 'attributeField', ptRaw: 'ptRaw', ptClass: 'ptClass' };
   const rowOut = (x) => ({ id: x.id, skuId: x.skuId, auditDate: x.auditDate, builder: x.builder, sampled: x.sampled, sample: x.sampleFlag, auditor: x.auditor || '', errorType: x.errorRaw, attribute: x.attributeField,
-    auditComments: x.auditComments, ptStatus: x.ptRaw, ptComments: x.ptComments, reauditComments: x.reauditComments, gapSimilar: x.gapSimilar, ptResponse: x.ptResponse, cfbAttribute: x.cfbAttribute, cfbComments: x.cfbComments,
+    auditComments: x.auditComments, ptStatus: x.ptRaw, ptComments: x.ptComments, reauditComments: x.reauditComments, gapSimilar: x.gapSimilar, reGapSimilar: x.reGapSimilar, ptResponse: x.ptResponse, cfbAttribute: x.cfbAttribute, cfbComments: x.cfbComments,
     ptClass: x.ptClass, reaudit: x.reaudit, codes: x.codes, errorCodes: x.errs,
     attributes: (x.attrInfo || []).filter((a) => a.isAttribute).map((a) => ({ name: a.name, fromComment: !!a.fromComment })) });
   const sorted = (recs, key, dir) => { const k = SORT[key] || 'auditDate'; const m = dir === 'asc' ? 1 : -1; return recs.slice().sort((a, b) => m * String(a[k] ?? '').localeCompare(String(b[k] ?? ''), undefined, { numeric: true }) || a.id - b.id); };

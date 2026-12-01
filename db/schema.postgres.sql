@@ -163,6 +163,8 @@ ALTER TABLE audit_records ADD COLUMN IF NOT EXISTS taxonomy TEXT;
 ALTER TABLE audit_records ADD COLUMN IF NOT EXISTS source_info TEXT;
 ALTER TABLE record_attributes ADD COLUMN IF NOT EXISTS from_comment BIGINT NOT NULL DEFAULT 0;   -- 1 = found in the Audit Comments, not in column F
 ALTER TABLE uploads ADD COLUMN IF NOT EXISTS comment_attrs_v BIGINT;                         -- version of the comment reader applied to this upload
+ALTER TABLE audit_records ADD COLUMN IF NOT EXISTS re_gap_similar TEXT;   -- Re_Gap/Similar (newer layout, column L)
+ALTER TABLE audit_records ADD COLUMN IF NOT EXISTS gap_attrs TEXT;        -- JSON: attributes of the SKU named in Gap/Similar + Re_Gap/Similar
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_developer BIGINT NOT NULL DEFAULT 0;   -- can answer the Feedback board
 
 -- Feedback board: bugs / feature requests from users to the developer
@@ -182,3 +184,9 @@ CREATE TABLE IF NOT EXISTS notes (
   done_by     BIGINT REFERENCES users(id) ON DELETE SET NULL
 );
 CREATE INDEX IF NOT EXISTS ix_notes_status ON notes(status);
+
+-- one-time data changes already applied (services/settings.js runOnce)
+CREATE TABLE IF NOT EXISTS app_migrations (
+  name    TEXT PRIMARY KEY,
+  done_at TEXT NOT NULL
+);

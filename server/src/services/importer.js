@@ -7,7 +7,7 @@ import { readWorkbook, detectTable, parseTable, readAttributeColumns, readTaxono
 
 // Bump when the way a file is read changes: older, still-unreviewed previews must be uploaded again.
 const PARSER_VERSION = 7; // 7: attributes named in the Audit Comments are read too
-export const COMMENT_ATTRS_VERSION = 1;
+export const COMMENT_ATTRS_VERSION = 2; // 2: also Re_Gap/Similar + the attributes named in the gap notes
 import { getErrorTypes, getSettings } from './settings.js';
 import { classifyFollowUp, writeTracking } from './followup.js';
 import { dateFromFilename, isValidISO, weekStart, monthOf, parseISO } from '../lib/dates.js';
@@ -30,7 +30,7 @@ const COMPARE = [
   ['builder', 'builder', 'SKU Build By'], ['sampleFlag', 'sample_flag', 'Sample'], ['auditor', 'auditor', 'Audit By'],
   ['errorRaw', 'error_raw', 'Error Type'], ['attributeField', 'attribute_field', 'Attribute/Field'],
   ['auditComments', 'audit_comments', 'Audit Comments'], ['ptStatus', 'pt_status', 'PT Status'], ['ptComments', 'pt_comments', 'PT Comments'],
-  ['reauditComments', 'reaudit_comments', 'Re-Audit Comments'], ['gapSimilar', 'gap_similar', 'Gap/Similar'],
+  ['reauditComments', 'reaudit_comments', 'Re-Audit Comments'], ['gapSimilar', 'gap_similar', 'Gap/Similar'], ['reGapSimilar', 're_gap_similar', 'Re_Gap/Similar'],
   ['ptResponse', 'pt_response', 'PT Response'], ['cfbAttribute', 'cfb_attribute', 'CFB Attribute'], ['cfbComments', 'cfb_comments', 'CFB Comments'],
   ['attrsEnriched', 'attrs_enriched', 'Attributes enriched'], ['taxonomy', 'taxonomy', 'PIM Taxonomy'],
   ['sourceInfo', 'source_info', 'Source links'],
@@ -89,6 +89,7 @@ function diffFields(row, ex) {
     if (prop === 'attrsEnriched' && row.attrsEnriched == null) continue; // a file without attribute columns says nothing about attributes: never a "change", never overwrites
     if (prop === 'taxonomy' && row.taxonomy == null) continue;           // same for a file without a PIM Taxonomy column
     if (prop === 'sourceInfo' && row.sourceInfo == null) continue;       // same for source links
+    if (prop === 'reGapSimilar' && row.reGapSimilar == null) continue;   // older layout without the Re_Gap/Similar column
     // the stored links are technical text, so the review screen only says that they changed
     if (nz(row[prop]) !== nz(ex[col])) out.push(prop === 'sourceInfo' ? { field: label, old: ex[col] ? 'saved earlier' : '', new: 'from this file' } : { field: label, old: nz(ex[col]), new: nz(row[prop]) });
   }
@@ -241,15 +242,15 @@ export async function commitUpload(db, uploadId, { auditDate, decisions = {}, ta
       const builderId = await emp(r.builder, 'content'); const auditorId = await emp(r.auditor, 'auditor');
       await tx.run('INSERT INTO skus (sku_id) VALUES (?) ON CONFLICT(sku_id) DO NOTHING', [r.skuId]);
       const hasFindings = r.codes.some((c) => c !== 'OK') ? 1 : 0;
-      const vals = [builderId, auditorId, r.sampled ? 1 : 0, r.sampleFlag, r.errorRaw, r.attributeField, r.auditComments, r.ptStatus, r.ptComments, r.reauditComments, r.gapSimilar, r.ptResponse, r.cfbAttribute, r.cfbComments, hasFindings, r.attrsEnriched ?? null, r.taxonomy ?? null, r.sourceInfo ?? null];
+      const vals = [builderId, auditorId, r.sampled ? 1 : 0, r.sampleFlag, r.errorRaw, r.attributeField, r.auditComments, r.ptStatus, r.ptComments, r.reauditComments, r.gapSimilar, r.ptResponse, r.cfbAttribute, r.cfbComments, hasFindings, r.attrsEnriched ?? null, r.taxonomy ?? null, r.sourceInfo ?? null, r.reGapSimilar ?? null, r.gapAttrs ? JSON.stringify(r.gapAttrs) : null];
       let id = existingId;
       if (id) {
-        await tx.run(`UPDATE audit_records SET content_employee_id=?, auditor_id=?, is_sampled=?, sample_flag=?, error_raw=?, attribute_field=?, audit_comments=?, pt_status=?, pt_comments=?, reaudit_comments=?, gap_similar=?, pt_response=?, cfb_attribute=?, cfb_comments=?, has_findings=?, attrs_enriched=COALESCE(?, attrs_enriched), taxonomy=COALESCE(?, taxonomy), source_info=COALESCE(?, source_info) WHERE id=?`, [...vals, id]);
+        await tx.run(`UPDATE audit_records SET content_employee_id=?, auditor_id=?, is_sampled=?, sample_flag=?, error_raw=?, attribute_field=?, audit_comments=?, pt_status=?, pt_comments=?, reaudit_comments=?, gap_similar=?, pt_response=?, cfb_attribute=?, cfb_comments=?, has_findings=?, attrs_enriched=COALESCE(?, attrs_enriched), taxonomy=COALESCE(?, taxonomy), source_info=COALESCE(?, source_info), re_gap_similar=COALESCE(?, re_gap_similar), gap_attrs=COALESCE(?, gap_attrs) WHERE id=?`, [...vals, id]);
         await tx.run('DELETE FROM error_classifications WHERE audit_record_id = ?', [id]);
         if (r.attrsEnriched != null) await tx.run('DELETE FROM record_attributes WHERE audit_record_id = ?', [id]); // keep the stored attribute flags when this file has no attribute columns
       } else {
-        id = await tx.insert(`INSERT INTO audit_records (upload_id, sku_id, record_key, audit_date, week_start, month, content_employee_id, auditor_id, is_sampled, sample_flag, error_raw, attribute_field, audit_comments, pt_status, pt_comments, reaudit_comments, gap_similar, pt_response, cfb_attribute, cfb_comments, has_findings, attrs_enriched, taxonomy, source_info)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        id = await tx.insert(`INSERT INTO audit_records (upload_id, sku_id, record_key, audit_date, week_start, month, content_employee_id, auditor_id, is_sampled, sample_flag, error_raw, attribute_field, audit_comments, pt_status, pt_comments, reaudit_comments, gap_similar, pt_response, cfb_attribute, cfb_comments, has_findings, attrs_enriched, taxonomy, source_info, re_gap_similar, gap_attrs)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         [uploadId, r.skuId, recordKey(r, date, settings.dedupeIncludeDate), date, weekStart(date), monthOf(date), ...vals]);
       }
       for (const c of r.codes) await tx.run('INSERT INTO error_classifications (audit_record_id, code) VALUES (?,?)', [id, c]);
@@ -332,6 +333,7 @@ export async function backfillCommentAttributes(db) {
           await tx.run('INSERT INTO record_attributes (audit_record_id, attribute, is_attribute, was_enriched, from_comment) VALUES (?,?,?,?,1)', [rec.id, at.name, at.isAttribute, at.wasEnriched]); n++;
         }
         if (r.sourceInfo) await tx.run('UPDATE audit_records SET source_info = ? WHERE id = ?', [r.sourceInfo, rec.id]); // source values / links for those attributes too
+        await tx.run('UPDATE audit_records SET re_gap_similar = COALESCE(?, re_gap_similar), gap_attrs = ? WHERE id = ?', [r.reGapSimilar ?? null, r.gapAttrs ? JSON.stringify(r.gapAttrs) : null, rec.id]);
         if (n) { out.records++; out.added += n; }
       }
       await tx.run('UPDATE uploads SET comment_attrs_v = ? WHERE id = ?', [COMMENT_ATTRS_VERSION, up.id]);

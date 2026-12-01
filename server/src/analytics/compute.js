@@ -8,6 +8,7 @@
 //   Sample audit %        = samples audited / total SKUs x 100
 //   Error %               = SKUs with errors / samples audited x 100
 import { diffDays } from '../lib/dates.js';
+import { gapStats } from './gaps.js';
 
 export const pct = (n, d) => (d > 0 ? (n / d) * 100 : null);
 export const r2 = (x) => (x == null ? null : Math.round(x * 100) / 100);
@@ -154,7 +155,7 @@ export function contentTeam(recs, errTypes, s) {
     const w2 = weekly.filter((w) => w.samples > 0);
     const last = w2[w2.length - 1], prev = w2[w2.length - 2];
     members.push({
-      id: rs[0].builderId, name: rs[0].builder, ...m, level: levelFor(m, s), lowSample: m.samples > 0 && m.samples < s.minSample,
+      id: rs[0].builderId, name: rs[0].builder, ...m, gap: gapStats(rs), level: levelFor(m, s), lowSample: m.samples > 0 && m.samples < s.minSample,
       byType: types, attrByType: attributeTypeBreakdown(rs, errTypes), topTypes: types.slice(0, 3), topAttributes: attrs.slice(0, 5).map((a) => ({ attribute: a.attribute, skus: a.skus })),
       weekly: weekly.map((w) => ({ week: w.week, samples: w.samples, errorSkus: w.errorSkus, errorRate: w.errorRate, skus: w.skus })),
       change: last && prev && last.errorRate != null && prev.errorRate != null ? { from: prev.errorRate, to: last.errorRate, diff: r2(last.errorRate - prev.errorRate), weekFrom: prev.week, weekTo: last.week } : null,

@@ -28,7 +28,7 @@ export const DEFAULT_SETTINGS = {
     'updated': 'completed',
     'checked': 'completed',
     'not updated': 'pending',
-    'updated/not updated': 'pending',
+    'updated/not updated': 'completed', // Audit Manager (1 Dec 2026): first attribute comment updated, second one not -> treated as OK
   },
   blankPtIsPending: false,   // false: an audited finding with an empty PT Status is shown as "No status recorded"
   reauditOkWords: ['ok', 'okay', 'done', 'resolved', 'fine'],
@@ -62,6 +62,22 @@ export async function seedReferenceData(db) {
   if (!n.n) for (const [code, name, isErr, tip] of DEFAULT_ERROR_TYPES) {
     await db.run('INSERT INTO error_types (code, name, is_error, tip, verified) VALUES (?,?,?,?,0)', [code, name, isErr, tip]);
   }
+  await runOnce(db, 'pt-updated-not-updated-is-ok', async () => {
+    // The Audit Manager decided (1 Dec 2026) that the PT status "Updated/Not Updated" means OK (done), not pending.
+    // Changed once in the saved settings; an Admin can still change it back in Settings -> Rules.
+    const row = await db.get(`SELECT value FROM settings WHERE key = 'ptStatusMap'`);
+    if (!row) return;
+    let map; try { map = JSON.parse(row.value); } catch { return; }
+    const k = Object.keys(map).find((x) => x.replace(/\s+/g, '').toLowerCase() === 'updated/notupdated');
+    if (k && map[k] === 'pending') { map[k] = 'completed'; await saveSettings(db, { ptStatusMap: map }); }
+  });
+}
+
+/** One-time data changes, remembered in app_migrations so they never run twice. */
+async function runOnce(db, name, fn) {
+  if (await db.get('SELECT name FROM app_migrations WHERE name = ?', [name])) return;
+  await fn();
+  await db.run('INSERT INTO app_migrations (name, done_at) VALUES (?,?)', [name, new Date().toISOString()]);
 }
 
 export async function getSettings(db) {

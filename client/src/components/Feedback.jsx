@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { api, download, useApi } from '../lib/api.js';
 import { useAuth } from '../lib/auth.js';
 import { date, pct } from '../lib/format.js';
-import { Alert, Async, Card, Drawer, Icon, Kpi, LevelBadge } from './ui.jsx';
+import { Alert, Async, Card, Drawer, ErrPct, Icon, Kpi, LevelBadge } from './ui.jsx';
 import { CodeTags, useDetails } from './Details.jsx';
 
 const DOT = { high: '!', medium: '•', low: 'i', good: '✔' };
@@ -38,13 +38,13 @@ export default function FeedbackDrawer({ member, params, onClose }) {
           <div className="row gap-s mb"><LevelBadge level={d.member.level} />{d.member.rank && <span className="muted">Rank {d.member.rank}</span>}</div>
           <div className="grid g-kpi mb">
             <Kpi label="SKUs audited" value={d.member.samples} />
-            <Kpi label="SKUs with errors" value={d.member.errorSkus} sub={`Error % ${pct(d.member.errorRate)}`} tone={d.member.level === 'improve' ? 'improve' : d.member.level === 'good' ? 'good' : undefined} info={`Lowest error rate: ${d.target}% or lower`} />
+            <Kpi label="SKUs with errors" value={d.member.errorSkus} sub={<>Error % <ErrPct v={d.member.errorRate} /></>} tone={d.member.level === 'improve' ? 'improve' : d.member.level === 'good' ? 'good' : undefined} info={`Lowest error rate: ${d.target}% or lower`} />
             <Kpi label="Error classifications" value={d.member.classifications} info="Each mistake recorded on a SKU is one classification. One SKU can have several, so this can be higher than the number of SKUs with errors." />
           </div>
           <div className="grid g-kpi mb">
             <Kpi label="Attributes enriched" value={d.member.attrsAvailable ? d.member.attrsEnriched : 'Not available'} info="Attributes with a value on this person's SKUs. Not available when the uploaded file has no attribute columns." />
             <Kpi label="Attributes audited" value={d.member.attrsAvailable ? d.member.attrsAudited : 'Not available'} info="Enriched attributes of the audited SKUs plus attributes the auditor said were left empty." />
-            <Kpi label="Attributes with errors" value={d.member.attrErrors} sub={d.member.attrsAvailable ? `Attribute error % ${pct(d.member.attrErrorRate)}` : undefined} info="Attributes the auditor marked wrong. One attribute on one SKU counts once." />
+            <Kpi label="Attributes with errors" value={d.member.attrErrors} sub={d.member.attrsAvailable ? <>Attribute error % <ErrPct v={d.member.attrErrorRate} /></> : undefined} info="Attributes the auditor marked wrong. One attribute on one SKU counts once." />
           </div>
 
           <Card title="Suggestions" className="mb" info="Rules applied to this person's real numbers. Each one shows the figures behind it; nothing is guessed.">

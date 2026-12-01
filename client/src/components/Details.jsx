@@ -51,6 +51,7 @@ function SkuDrawer({ skuId, onClose }) {
                 {h.reauditComments && <><dt>Re-audit comments</dt><dd>{h.reauditComments}</dd></>}
                 {h.ptClass !== 'not_applicable' && <><dt>Re-audit status</dt><dd>{REAUDIT[h.reaudit]}</dd></>}
                 {h.gapSimilar && <><dt>Gap / similar</dt><dd>{h.gapSimilar}</dd></>}
+                {h.reGapSimilar && <><dt>Re-gap / similar</dt><dd>{h.reGapSimilar}</dd></>}
                 {h.ptResponse && <><dt>PT response</dt><dd>{h.ptResponse}</dd></>}
                 {(h.cfbAttribute || h.cfbComments) && <><dt>CFB</dt><dd>{h.cfbAttribute} {h.cfbComments}</dd></>}
               </dl></div></section>

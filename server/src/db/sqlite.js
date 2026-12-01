@@ -15,6 +15,8 @@ export async function openSqlite(file, schemaSql) {
   const colsOf = (t) => raw.prepare(`PRAGMA table_info(${t})`).all().map((c) => c.name);
   if (!colsOf('audit_records').includes('taxonomy')) raw.exec('ALTER TABLE audit_records ADD COLUMN taxonomy TEXT');
   if (!colsOf('audit_records').includes('attrs_enriched')) raw.exec('ALTER TABLE audit_records ADD COLUMN attrs_enriched INTEGER');
+  if (!colsOf('audit_records').includes('re_gap_similar')) raw.exec('ALTER TABLE audit_records ADD COLUMN re_gap_similar TEXT');
+  if (!colsOf('audit_records').includes('gap_attrs')) raw.exec('ALTER TABLE audit_records ADD COLUMN gap_attrs TEXT');
   if (!colsOf('audit_records').includes('source_info')) raw.exec('ALTER TABLE audit_records ADD COLUMN source_info TEXT');
   if (!colsOf('record_attributes').includes('is_attribute')) raw.exec('ALTER TABLE record_attributes ADD COLUMN is_attribute INTEGER NOT NULL DEFAULT 1');
   if (!colsOf('record_attributes').includes('was_enriched')) raw.exec('ALTER TABLE record_attributes ADD COLUMN was_enriched INTEGER');

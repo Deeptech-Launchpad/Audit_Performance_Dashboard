@@ -29,6 +29,7 @@ export const FIELDS = {
   gapSimilar: { label: 'Gap/Similar', syn: ['gap/similar', 'gap / similar', 'gap similar'] },
   ptResponse: { label: 'PT Response', syn: ['pt response'] },
   cfbAttribute: { label: 'CFB Attribute', syn: ['cfb attribute'] },
+  reGapSimilar: { label: 'Re_Gap/Similar', quiet: true, syn: ['re gap/similar', 're gap / similar', 'regap/similar', 're-gap/similar', 're gap similar', 'reaudit gap/similar', 're audit gap/similar'] }, // newer layout only (column L)
   cfbComments: { label: 'CFB Comments', syn: ['cfb comments', 'cfb comment', 'cfb attr/comments', 'cfb attr / comments', 'cfb attribute/comments', 'cfb attr comments'] },
 };
 export const AUDIT_FIELD_KEYS = Object.keys(FIELDS);
@@ -232,7 +233,7 @@ export const splitAttributes = (cell) => {
 export function parseTable(table, attr = null, tax = null, src = null) {
   const { aoa, headerRow, idx, name } = table;
   const missingRequired = Object.keys(FIELDS).filter((k) => FIELDS[k].required && idx[k] == null);
-  const missingOptional = AUDIT_FIELD_KEYS.filter((k) => !FIELDS[k].required && idx[k] == null);
+  const missingOptional = AUDIT_FIELD_KEYS.filter((k) => !FIELDS[k].required && !FIELDS[k].quiet && idx[k] == null);
   const rows = []; const skipped = []; const missingCounts = {}; let blankRows = 0;
   const get = (r, k) => (idx[k] == null ? '' : clean(r[idx[k]]));
 
@@ -277,7 +278,9 @@ export function parseTable(table, attr = null, tax = null, src = null) {
       sourceInfo: src?.rows.has(rowNo) ? JSON.stringify(src.rows.get(rowNo)) : null, // null = no attribute named, or the file has no source link columns
       errorRaw: o.errorType, codes, attrs, attributeField: o.attribute,
       auditComments: o.auditComments, ptStatus: o.ptStatus, ptComments: o.ptComments, reauditComments: o.reauditComments,
-      gapSimilar: o.gapSimilar, ptResponse: o.ptResponse, cfbAttribute: o.cfbAttribute, cfbComments: o.cfbComments,
+      gapSimilar: o.gapSimilar, reGapSimilar: idx.reGapSimilar == null ? null : o.reGapSimilar, // null = this file has no Re_Gap/Similar column
+      gapAttrs: ad && (o.gapSimilar || o.reGapSimilar) ? commentAttributes([o.gapSimilar, o.reGapSimilar].filter(Boolean).join(' | '), ad.names) : null, // attributes of THIS SKU named in the gap notes
+      ptResponse: o.ptResponse, cfbAttribute: o.cfbAttribute, cfbComments: o.cfbComments,
       warnings: rowWarn,
     });
   }

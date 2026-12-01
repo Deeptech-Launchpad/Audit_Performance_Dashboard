@@ -3,7 +3,7 @@ import { api, download, useApi } from '../lib/api.js';
 import { useAuth } from '../lib/auth.js';
 import { useMeta } from '../lib/filters.jsx';
 import { addDays, date, dateTime, num, pct, weekLabel } from '../lib/format.js';
-import { Alert, Async, Card, Delta, Icon, LevelBadge, PageHeader } from '../components/ui.jsx';
+import { Alert, Async, Card, Delta, ErrPct, Icon, LevelBadge, PageHeader } from '../components/ui.jsx';
 
 const range = (a, b) => (a === b ? date(a) : `${date(a)} – ${date(b)}`);
 const SEV = { high: '!', medium: '•', low: 'i', good: '✔' };
@@ -33,7 +33,7 @@ function Glance({ r }) {
   return (
     <div className="rep-glance mb">
       <p className="rep-say">
-        In {kindWord(kindOf(r))}, <b>{num(o.samples)}</b> SKUs were audited and <b>{num(o.errorSkus)}</b> had errors – an error rate of <b>{pct(o.errorRate)}</b>
+        In {kindWord(kindOf(r))}, <b>{num(o.samples)}</b> SKUs were audited and <b>{num(o.errorSkus)}</b> had errors – an error rate of <ErrPct v={o.errorRate} />
         {o.errorRate != null && <> ({o.errorRate <= r.target ? 'within' : 'above'} the {r.target}% error rate)</>}.
         {better && better !== 'the same' && <> That is <b className={better === 'better' ? 'rep-good' : 'rep-bad'}>{Math.abs(c.errorRate)} points {better}</b> than {prevWord}.</>}
         {better === 'the same' && <> The same as {prevWord}.</>}
@@ -42,7 +42,7 @@ function Glance({ r }) {
       <div className="rep-tiles">
         <div><span>SKUs audited</span><b>{num(o.samples)}</b></div>
         <div><span>SKUs with errors</span><b>{num(o.errorSkus)}</b></div>
-        <div><span>Error rate</span><b>{pct(o.errorRate)}</b>{c.errorRate != null && c.hasPrevious && <Delta diff={c.errorRate} unit=" pts" goodWhen="down" />}</div>
+        <div><span>Error rate</span><ErrPct v={o.errorRate} />{c.errorRate != null && c.hasPrevious && <Delta diff={c.errorRate} unit=" pts" goodWhen="down" />}</div>
         <div><span>PT / re-audit pending</span><b>{num(r.followUps.pt.pending)} / {num(r.followUps.reaudit.pending)}</b></div>
       </div>
     </div>
@@ -109,12 +109,12 @@ function ReportView({ id, canDelete, onDeleted }) {
 
           <Card title="2. Product team – individual performance" className="mt">
             <Table head={['Name', 'Total SKUs', 'Samples', 'With errors', 'Error %', 'Status', 'Most common mistakes']} num={[1, 2, 3, 4]}
-              rows={r.content.map((m) => [<b key="n">{m.name}</b>, m.skusAvailable === false ? 'Not available' : num(m.skus), num(m.samples), num(m.errorSkus), pct(m.errorRate), <LevelBadge key="l" level={m.level} />, m.topTypes.map((t) => `${t.name} (${t.classifications})`).join(', ') || '—'])} />
+              rows={r.content.map((m) => [<b key="n">{m.name}</b>, m.skusAvailable === false ? 'Not available' : num(m.skus), num(m.samples), num(m.errorSkus), <ErrPct key="r" v={m.errorRate} />, <LevelBadge key="l" level={m.level} />, m.topTypes.map((t) => `${t.name} (${t.classifications})`).join(', ') || '—'])} />
           </Card>
 
           <Card title="2b. Product team – attribute based" className="mt" info="Counts the individual attributes inside the SKUs. Not available when the uploaded file has no attribute columns (reports created before attributes were counted also show Not available).">
             <Table head={['Name', 'Attributes enriched', 'Attributes audited', 'With errors', 'Attribute error %']} num={[1, 2, 3, 4]}
-              rows={r.content.map((m) => [<b key="n">{m.name}</b>, an(m, 'attrsEnriched'), an(m, 'attrsAudited'), num(m.attrErrors), m.attrsAvailable === true ? pct(m.attrErrorRate) : 'Not available'])} />
+              rows={r.content.map((m) => [<b key="n">{m.name}</b>, an(m, 'attrsEnriched'), an(m, 'attrsAudited'), num(m.attrErrors), m.attrsAvailable === true ? <ErrPct key="a" v={m.attrErrorRate} /> : 'Not available'])} />
           </Card>
 
           <Card title="3. Audit team – individual activity" className="mt" info="What each auditor did in this report: SKUs audited, error types found, and the follow-up cases still open.">

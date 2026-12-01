@@ -168,3 +168,9 @@ CREATE TABLE IF NOT EXISTS notes (
   done_by     INTEGER REFERENCES users(id) ON DELETE SET NULL
 );
 CREATE INDEX IF NOT EXISTS ix_notes_status ON notes(status);
+
+-- one-time data changes already applied (services/settings.js runOnce)
+CREATE TABLE IF NOT EXISTS app_migrations (
+  name    TEXT PRIMARY KEY,
+  done_at TEXT NOT NULL
+);
