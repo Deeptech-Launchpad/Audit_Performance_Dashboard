@@ -16,20 +16,21 @@ const CONFETTI = ['#ffd84d', '#ff7a90', '#5ad1b0', '#7aa2ff', '#c39bff', '#ffa94
 const MEDALS = [['gold', 'Gold', '1st'], ['silver', 'Silver', '2nd'], ['platinum', 'Platinum', '3rd']]; // Product Team top 3, shown one under the other
 
 /** Product Team: Gold, Silver and Platinum stacked vertically. */
-function Podium({ people, teamRate }) {
+function Podium({ people, teamRate, attr }) {
   return (
     <ol className="podium">{people.slice(0, 3).map((x, i) => {
       const [cls, medal, place] = MEDALS[i];
-      const better = teamRate != null && teamRate > x.errorRate ? Math.round((teamRate - x.errorRate) * 10) / 10 : null;
+      const rate = attr ? x.attrErrorRate : x.errorRate;
+      const better = teamRate != null && teamRate > rate ? Math.round((teamRate - rate) * 10) / 10 : null;
       return (
         <li key={x.id ?? x.name} className={`podium-row m-${cls}`} style={{ '--dl': `${i * 120}ms` }}>
           <span className="podium-medal" title={`${medal} – ${place}`}><span className="podium-place">{i + 1}</span></span>
           <span className="podium-avatar">{initials(x.name)}</span>
           <span className="podium-info">
             <span className="podium-name" title={x.name}>{x.name}</span>
-            <span className="podium-line"><b className="podium-tag">{medal}</b> {x.errorSkus} of {x.samples} audited SKUs had errors{i === 0 && better ? ` · ${better} pts better than the team` : ''}</span>
+            <span className="podium-line"><b className="podium-tag">{medal}</b> {attr ? `${num(x.attrErrors)} of ${num(x.attrsAudited)} audited attributes had errors` : `${x.errorSkus} of ${x.samples} audited SKUs had errors`}{i === 0 && better ? ` · ${better} pts better than the team` : ''}</span>
           </span>
-          <span className="podium-rate">{pct(x.errorRate)}<small>error rate</small></span>
+          <span className="podium-rate">{pct(rate)}<small>{attr ? 'attribute error' : 'SKU error rate'}</small></span>
         </li>);
     })}</ol>
   );
@@ -56,6 +57,7 @@ function Champ({ tone, team, ribbon, p, stat, statLabel, lines, next, empty, chi
 
 export default function ChampionFab() {
   const [open, setOpen] = useState(false); const [week, setWeek] = useState(''); const [hint, setHint] = useState(true); const root = useRef();
+  const [basis, setBasis] = useState('attr'); // Product Team: attribute based or SKU based
   const st = useApi('/api/champions', week ? { week } : {}, { skip: !open });
   useEffect(() => { const t = setTimeout(() => setHint(false), 7000); return () => clearTimeout(t); }, []);
   useEffect(() => { if (!open) setWeek(''); }, [open]); // every time it is opened it starts at the newest week again
@@ -68,7 +70,9 @@ export default function ChampionFab() {
   }, [open]);
   const d = st.data;
   const year = d?.week ? new Date(d.week.start).getUTCFullYear() : '';
-  const p = d?.product?.[0]; const a = d?.audit?.[0];
+  const useAttr = basis === 'attr' && d?.productAttr?.length > 0; // no attribute columns this week -> SKU based
+  const people = (useAttr ? d?.productAttr : d?.product) || [];
+  const p = people[0]; const a = d?.audit?.[0];
   const better = p && d.teamErrorRate != null && d.teamErrorRate > p.errorRate ? Math.round((d.teamErrorRate - p.errorRate) * 10) / 10 : null;
 
   return (
@@ -89,16 +93,21 @@ export default function ChampionFab() {
           {d && !d.week && <p className="champ-empty dark">No audit data yet. Upload an audit file first.</p>}
           {d?.week && (
             <>
-              <Champ tone="product" team="Product Team" ribbon="Top 3 · lowest error rate" p={p} stat={p ? pct(p.errorRate) : ''} statLabel="error rate"
+              <Champ tone="product" team="Product Team" ribbon={useAttr ? 'Top 3 · lowest attribute error' : 'Top 3 · lowest SKU error rate'} p={p} stat={p ? pct(p.errorRate) : ''} statLabel="error rate"
                 lines={p ? [`${p.errorSkus} of ${p.samples} audited SKUs had errors`, better ? `${better} points better than the team (${pct(d.teamErrorRate)})` : null] : []}
                 empty={`Nobody had ${d.minSample} or more audited SKUs this week, so nobody can be ranked fairly.`}>
-                <Podium people={d.product} teamRate={d.teamErrorRate} />
+                <div className="champ-basis" role="tablist" aria-label="Rank the Product Team by">
+                  {[['attr', 'Attribute based'], ['sku', 'SKU based']].map(([k, l]) => (
+                    <button key={k} role="tab" aria-selected={(k === 'attr') === useAttr} className={(k === 'attr') === useAttr ? 'on' : ''} disabled={k === 'attr' && !d.productAttr?.length}
+                      title={k === 'attr' ? (d.productAttr?.length ? 'Wrong attributes ÷ audited attributes (incl. the attributes named in the audit comments)' : 'This week’s files have no attribute columns') : 'SKUs with errors ÷ audited SKUs'} onClick={() => setBasis(k)}>{l}</button>))}
+                </div>
+                <Podium people={people} teamRate={useAttr ? d.teamAttrErrorRate : d.teamErrorRate} attr={useAttr} />
               </Champ>
               <Champ tone="audit" team="Audit Team" ribbon="Most errors found" p={a} stat={a ? num(a.classifications) : ''} statLabel={a?.classifications === 1 ? 'error type found' : 'error types found'}
                 lines={a ? [`found on ${num(a.errorSkus)} of ${num(a.skusAudited)} audited SKUs`, a.cases ? `${a.closedCases} of ${a.cases} follow-up cases closed` : null] : []}
                 next={d.audit.length > 1 ? `Next: ${d.audit.slice(1).map((x) => `${x.name} ${num(x.classifications)}`).join(' · ')}` : null}
                 empty="No auditor recorded an error this week." />
-              <p className="champ-note">Whole team, all projects and files. Product Team: top 3 with the lowest error rate – Gold, Silver, Platinum. Audit Team: most error types found. It updates by itself when you upload files with a newer audit date.</p>
+              <p className="champ-note">Whole team, all projects and files. Product Team: top 3 with the lowest error rate – Gold, Silver, Platinum – by attribute error % or SKU error % (switch above). Audit Team: most error types found. It updates by itself when you upload files with a newer audit date.</p>
             </>
           )}
         </div>

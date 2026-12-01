@@ -75,11 +75,16 @@ export function dataRouter(db) {
     const start = asked ? weekStart(parseFilters({ week: asked }).from) : weeks[0];
     const recs = await loadRecords(db, { from: start, to: weekEnd(start) }, errTypes);
     const totalRecords = recs.filter((x) => x.auditorId != null).length;
-    const product = contentTeam(recs, errTypes, settings).filter((m) => m.rank != null).slice(0, 3)
-      .map((m) => ({ id: m.id, name: m.name, errorRate: m.errorRate, samples: m.samples, errorSkus: m.errorSkus }));
+    const members = contentTeam(recs, errTypes, settings);
+    const pm = (m) => ({ id: m.id, name: m.name, errorRate: m.errorRate, samples: m.samples, errorSkus: m.errorSkus, attrErrorRate: m.attrErrorRate ?? null, attrErrors: m.attrErrors ?? null, attrsAudited: m.attrsAudited ?? null });
+    // SKU based: lowest SKU error %; attribute based: lowest attribute error % (both among people with enough audited SKUs; the best 3, whatever their %)
+    const product = members.filter((m) => m.rank != null).slice(0, 3).map(pm);
+    const productAttr = members.filter((m) => m.rank != null && m.attrsAvailable && m.attrErrorRate != null && m.attrsAudited > 0)
+      .sort((a, b) => a.attrErrorRate - b.attrErrorRate || b.attrsAudited - a.attrsAudited || a.attrErrors - b.attrErrors).slice(0, 3).map(pm);
+    const team = metrics(recs);
     const audit = auditTeam(recs, errTypes).filter((a) => a.classifications > 0).sort(byErrorsFound).slice(0, 3)
       .map((a) => ({ id: a.id, name: a.name, classifications: a.classifications, errorSkus: a.errorSkus, skusAudited: a.skusAudited, records: a.records, cases: a.cases, closedCases: a.closedCases, sharePct: totalRecords ? Math.round((a.records / totalRecords) * 100) : null }));
-    res.json({ week: { start, end: weekEnd(start) }, weeks, latest: start === weeks[0], teamErrorRate: metrics(recs).errorRate, minSample: settings.minSample, product, audit });
+    res.json({ week: { start, end: weekEnd(start) }, weeks, latest: start === weeks[0], teamErrorRate: team.errorRate, teamAttrErrorRate: team.attrsAvailable ? team.attrErrorRate : null, minSample: settings.minSample, product, productAttr, audit });
   }));
 
   r.get('/overview', wrap(async (req, res) => {

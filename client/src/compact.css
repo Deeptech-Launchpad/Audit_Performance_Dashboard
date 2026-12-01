@@ -148,3 +148,9 @@ body { font-size: 13px; }
 
 /* Error % numbers in their colour on every page: green = lowest, orange = moderate, red = high error rate */
 .rate.rate-good { color: var(--good) !important; } .rate.rate-watch { color: var(--watch) !important; } .rate.rate-improve { color: var(--improve) !important; }
+
+/* Champions: Product Team "Attribute based | SKU based" switch */
+.champ-basis { position: relative; display: inline-flex; gap: 2px; margin-top: 8px; padding: 2px; border-radius: 99px; background: rgba(255, 255, 255, .14); }
+.champ-basis button { border: 0; background: none; color: rgba(255, 255, 255, .85); font: inherit; font-size: 11.5px; font-weight: 650; padding: 3px 10px; border-radius: 99px; cursor: pointer; }
+.champ-basis button.on { background: #fff; color: #241b5c; }
+.champ-basis button:disabled { opacity: .45; cursor: not-allowed; }
