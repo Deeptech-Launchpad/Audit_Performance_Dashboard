@@ -3,6 +3,7 @@ import { useApi } from '../lib/api.js';
 import { useFilters } from '../lib/filters.jsx';
 import { num, pct, weekLabel } from '../lib/format.js';
 import { Async, Card, DataTable, Info, Kpi, PageHeader } from '../components/ui.jsx';
+import PageHero from '../components/PageHero.jsx';
 import FilterBar from '../components/FilterBar.jsx';
 import { useDetails } from '../components/Details.jsx';
 import { HBar, Stacked, codeColor } from '../components/charts.jsx';
@@ -73,14 +74,19 @@ function Body({ d, params }) {
     { key: 'go', label: '', sort: false, render: (r) => <button className="btn small" disabled={r.builderId == null} onClick={() => open(`${r.builder} – ${r.label}`, r.kind === 'attribute' ? { builderId: r.builderId, attribute: r.label } : { builderId: r.builderId, errorCode: r.label })}>See SKUs</button> },
   ];
 
+  const top = d.byType.reduce((a, t) => (!a || t.classifications > a.classifications ? t : a), null);
+  const topShare = top && d.totals.classifications ? (top.classifications / d.totals.classifications) * 100 : 0;
+
   return (
     <>
+      <PageHero eyebrow="Error Analysis" title={topShare ? `${top.name} is the most common mistake.` : 'No errors were recorded here.'}
+        fig={topShare ? { value: pct(topShare), fill: topShare, label: 'Share of all errors', line: `${num(top.classifications)} of ${num(d.totals.classifications)} errors` } : undefined} />
       {d.unrecognisedCodes.length > 0 && (
         <div className="alert warn mb"><div><b>Some error codes are not in the error list.</b> {d.unrecognisedCodes.map((u) => `${u.code} (${u.rows} rows)`).join(', ')} {d.unrecognisedCodes.length === 1 ? 'is' : 'are'} <b>not counted as errors</b>. An Admin can add {d.unrecognisedCodes.length === 1 ? 'it' : 'them'} in Settings → Error types, and every number will update.</div></div>)}
-      <div className="grid g-kpi mb">
-        <Kpi label="SKUs with errors" value={num(d.totals.errorSkus)} info="Each SKU counted once, even if it has several errors." />
-        <Kpi label="Attributes with errors" value={num(d.attributeTotals?.attrErrors ?? 0)} sub={d.attributeTotals?.otherFieldErrors ? `+ ${d.attributeTotals.otherFieldErrors} other field(s)` : undefined} info="Attributes the auditor marked wrong (each attribute once per SKU). The bar chart and table below show which ones." />
-        <Kpi label="Error classifications" value={num(d.totals.classifications)} info="Each mistake recorded on a SKU is one classification. One SKU can have several (for example ‘Data Missing’ + ‘Data Error’ = 2 classifications on 1 SKU)." />
+      <div className="grid g3 mb">
+        <Kpi icon="error" label="SKUs with errors" value={num(d.totals.errorSkus)} info="Each SKU counted once, even if it has several errors." />
+        <Kpi icon="list" label="Attributes with errors" value={num(d.attributeTotals?.attrErrors ?? 0)} sub={d.attributeTotals?.otherFieldErrors ? `+ ${d.attributeTotals.otherFieldErrors} other field(s)` : undefined} info="Attributes the auditor marked wrong (each attribute once per SKU). The bar chart and table below show which ones." />
+        <Kpi icon="layers" label="Error classifications" value={num(d.totals.classifications)} info="Each mistake recorded on a SKU is one classification. One SKU can have several (for example ‘Data Missing’ + ‘Data Error’ = 2 classifications on 1 SKU)." />
       </div>
       <div className="alert info mb">
         <div><b>Why two numbers?</b> “SKUs with errors” counts every affected SKU once. “Error classifications” counts every error recorded. A SKU with two errors (for example Data Error + Data Missing) is <b>one</b> SKU with errors but <b>two</b> classifications.

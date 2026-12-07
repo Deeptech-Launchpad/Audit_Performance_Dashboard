@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { useApi } from '../lib/api.js';
 import { useFilters } from '../lib/filters.jsx';
 import { num, pct } from '../lib/format.js';
+import PageHero from '../components/PageHero.jsx';
+import photo from '../assets/pages/category.jpg'; // see assets/CREDITS.md
 import FilterBar from '../components/FilterBar.jsx';
 import { Async, Card, DataTable, Drawer, ErrPct, Icon, Info, Kpi, PageHeader, Tabs } from '../components/ui.jsx';
 
@@ -22,11 +24,9 @@ const CHOICE = {
   'no history': { label: 'New category', cls: 'few', hint: 'Nobody has built SKUs in this category before.' },
 };
 const ORDER_ATTENTION = { 'none suitable': 0, 'best available': 1, proven: 2, 'no history': 3 };
-const COLORS = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c7)', 'var(--c5)', 'var(--c6)', 'var(--c8)', 'var(--c4)'];
-const hash = (s) => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 const initials = (n) => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
-const Avatar = ({ name, size = 34 }) => <span className="avatar" style={{ width: size, height: size, background: COLORS[hash(name) % COLORS.length], fontSize: size * 0.38 }} aria-hidden="true">{initials(name)}</span>;
+const Avatar = ({ name, size = 34 }) => <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.38 }} aria-hidden="true">{initials(name)}</span>;
 const Rating = ({ t }) => <span className={`badge ${RATING[t].cls}`}>{RATING[t].dot} {RATING[t].label}</span>;
 const Rate = ({ m }) => (m.samples ? <ErrPct v={m.errorRate} /> : <span className="muted">–</span>);
 
@@ -86,13 +86,15 @@ function Body({ d }) {
 
   return (
     <>
+      <PageHero eyebrow="Category Performance" title={`${num(d.summary.withProven)} of ${num(d.summary.categories)} ${d.summary.categories === 1 ? 'category has' : 'categories have'} a clear best choice.`} photo={photo} at="50% 55%"
+        fig={{ value: `${d.summary.withProven}/${d.summary.categories}`, fill: (d.summary.withProven / d.summary.categories) * 100, label: 'Clear best choice', line: `${num(d.summary.noProven)} need${d.summary.noProven === 1 ? 's' : ''} your attention` }} />
       {d.missingFiles.length > 0 && (
         <div className="alert warn mb" role="status"><div><b>{d.missingFiles.length} file{d.missingFiles.length === 1 ? '' : 's'} not included:</b> {d.missingFiles.map((f) => f.name).join(', ')}. {d.missingFiles.length === 1 ? 'It has' : 'They have'} no category saved yet. Upload {d.missingFiles.length === 1 ? 'it' : 'them'} once more on Upload Audit Files and the categories are added (nothing is duplicated).</div></div>
       )}
       <div className="grid g3 mb">
-        <Kpi label="Product categories" value={num(d.summary.categories)} sub={`${num(cov.skusWithCategory)} of ${num(cov.skusTotal)} SKUs have a category`} info="The category is the first part of the PIM Taxonomy, for example “Abrasives”." />
-        <Kpi label="With a clear best choice" value={num(d.summary.withProven)} tone="good" sub="someone is rated Great" info="At least one person is rated Great there: enough checked SKUs and very few mistakes." />
-        <Kpi label="Need your attention" value={num(d.summary.noProven)} tone={d.summary.noProven ? 'watch' : 'good'} sub="no clear best choice yet" info="Nobody is rated Great yet. Use the best guess shown, coach someone, or get more of their SKUs checked." />
+        <Kpi icon="box" label="Product categories" value={num(d.summary.categories)} sub={`${num(cov.skusWithCategory)} of ${num(cov.skusTotal)} SKUs have a category`} info="The category is the first part of the PIM Taxonomy, for example “Abrasives”." />
+        <Kpi icon="check" label="With a clear best choice" value={num(d.summary.withProven)} tone="good" sub="someone is rated Great" info="At least one person is rated Great there: enough checked SKUs and very few mistakes." />
+        <Kpi icon="error" label="Need your attention" value={num(d.summary.noProven)} tone={d.summary.noProven ? 'watch' : 'good'} sub="no clear best choice yet" info="Nobody is rated Great yet. Use the best guess shown, coach someone, or get more of their SKUs checked." />
       </div>
 
       <HowToRead s={s} />

@@ -173,7 +173,7 @@ function History({ onReview }) {
       <Async state={st} emptyWhen={(d) => !d.length} empty={<div className="empty">No files uploaded yet.</div>}>{(rows) => (
         <DataTable rows={rows} pageSize={10} initialSort={{ key: 'id', dir: 'desc' }} columns={[
           { key: 'original_name', label: 'File', render: (u) => <><b>{u.original_name}</b>{u.error && <div className="small" style={{ color: 'var(--improve)' }}>{u.error}</div>}</> },
-          { key: 'project', label: 'Project', render: (u) => (u.project ? <>{u.project}{u.status === 'imported' && can('upload') && <button className="btn link" onClick={() => rename(u)} title="Change the project name">edit</button>}</> : <span className="muted">—</span>) },
+          { key: 'project', label: 'Project', render: (u) => (u.project ? <>{u.project}{' '}{u.status === 'imported' && can('upload') && <button className="btn link" onClick={() => rename(u)} title="Change the project name">edit</button>}</> : <span className="muted">—</span>) },
           { key: 'audit_date', label: 'Audit date', render: (u) => date(u.audit_date) },
           { key: 'uploaded_at', label: 'Uploaded', render: (u) => <>{dateTime(u.uploaded_at)}<div className="small muted">{u.uploaded_by}</div></> },
           { key: 'status', label: 'Result', render: (u) => <><span className={`badge ${label[u.status]?.[1] || 'few'}`}>{label[u.status]?.[0] || u.status}</span>

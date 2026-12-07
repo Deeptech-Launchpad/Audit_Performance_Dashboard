@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useApi } from '../lib/api.js';
 import { useFilters } from '../lib/filters.jsx';
-import { pct, num, weekLabel } from '../lib/format.js';
+import { LEVELS, pct, num, weekLabel } from '../lib/format.js';
 import { Async, Card, DataTable, Drawer, ErrPct, Info, Kpi, LevelBadge, PageHeader, Tabs, AttrNotice } from '../components/ui.jsx';
 
 const NA_ATTR = 'Not available: no file in this selection has attribute columns (Att 1, Raw Val 1, Build Val 1 …). Upload the file that has them (re-uploading an older file adds them).';
+import PageHero from '../components/PageHero.jsx';
+import photo from '../assets/pages/product-team.jpg'; // see assets/CREDITS.md
 import FilterBar from '../components/FilterBar.jsx';
 import { useDetails } from '../components/Details.jsx';
 import FeedbackDrawer from '../components/Feedback.jsx';
@@ -45,7 +47,7 @@ function Body({ d, params }) {
     { key: 'classifications', label: <>Error classifications <Info text="The number of individual errors recorded. One SKU can have several errors (for example Data Missing and Data Error), so this can be higher than 'SKUs with errors'." /></>, num: true },
     { key: 'gapRate', label: <>Gap rate <Info text="SKUs with a Gap/Similar or Re_Gap/Similar note ÷ all this person's SKUs × 100 (problems the auditors found outside the sample or during the re-audit). It does not change the error %. Details on the Gap & Similar page." /></>, num: true, sort: (m) => m.gap?.gapRate ?? -1, render: (m) => (m.gap?.gapAnySkus ? <span title={`${m.gap.gapAnySkus} of ${m.gap.skus} SKUs have a Gap or Re-Gap note`}>{pct(m.gap.gapRate)} <span className="muted small">({m.gap.gapAnySkus})</span></span> : <span className="muted">0%</span>) },
     { key: 'level', label: 'Status', sort: (m) => ({ improve: 0, watch: 1, few: 2, good: 3, none: 4 })[m.level], render: (m) => <LevelBadge level={m.level} /> },
-    { key: 'topTypes', label: 'Most common mistakes', sort: false, render: (m) => (m.topTypes.length ? m.topTypes.map((t) => <span key={t.code} className="tag" title={t.name}>{t.code} ×{t.classifications}</span>) : <span className="muted">None</span>) },
+    { key: 'topTypes', label: 'Most common mistakes', sort: false, render: (m) => (m.topTypes.length ? <div className="tag-wrap">{m.topTypes.map((t) => <span key={t.code} className="tag" title={t.name}>{t.code} ×{t.classifications}</span>)}</div> : <span className="muted">None</span>) },
     { key: 'fb', label: 'Email', sort: false, render: (m) => (m.id == null ? null : <button className={`btn small nowrap ${m.level === 'improve' || m.level === 'good' ? 'primary' : ''}`} onClick={(e) => { e.stopPropagation(); setFb(m); }}>{m.level === 'good' ? '🎉 Appreciate' : m.level === 'improve' ? '✉ Send feedback' : '✉ Feedback'}</button>) },
   ];
 
@@ -63,14 +65,20 @@ function Body({ d, params }) {
     feedbackCol,
   ];
 
+  const tone = d.team.errorRate == null ? undefined : d.team.errorRate <= d.target ? 'good' : d.team.errorRate <= d.target + d.watchMargin ? 'watch' : 'improve';
+  const title = d.team.errorRate == null ? 'Nothing was audited here yet.'
+    : d.members.length === 1 ? `${d.members[0].name}: ${(LEVELS[d.members[0].level] || LEVELS.none).label.toLowerCase()}.`
+      : improve.length ? `${improve.length} of ${d.members.length} people ${improve.length === 1 ? 'has' : 'have'} a high error rate.` : 'Nobody has a high error rate.';
+
   return (
     <>
+      <PageHero eyebrow="Product Team" title={title} photo={photo} at="50% 62%" fig={{ value: pct(d.team.errorRate), fill: d.team.errorRate, tone, target: d.target, label: 'Team error rate', line: `Error rate: ${d.target}% or lower` }} />
       <div className="grid g-kpi mb">
-        <Kpi label="SKUs audited" value={num(d.team.samples)} sub={d.team.skusAvailable ? `of ${num(d.team.skus)} SKUs built` : 'Total SKUs: Not available'} info="Audited SKUs are the ones the Audit Team picked and checked. Errors can only be found in these." />
-        <Kpi label="Team error percentage" value={pct(d.team.errorRate)} rate={d.team.errorRate} sub={`${num(d.team.errorSkus)} SKUs with errors`} tone={d.team.errorRate == null ? undefined : d.team.errorRate <= d.target ? 'good' : d.team.errorRate <= d.target + d.watchMargin ? 'watch' : 'improve'} info="SKUs with errors ÷ SKUs audited × 100. A SKU with several errors is counted once." />
-        <Kpi label="Attributes audited" value={d.team.attrsAvailable ? num(d.team.attrsAudited) : 'Not available'} sub={d.team.attrsAvailable ? `${num(d.team.attrErrors)} with errors` : undefined} info={NA_ATTR} />
-        <Kpi label="Attribute error %" value={d.team.attrsAvailable ? pct(d.team.attrErrorRate) : 'Not available'} rate={d.team.attrsAvailable ? d.team.attrErrorRate : null} info="Attributes with errors ÷ attributes audited × 100." />
-        <Kpi label="Error rate" value={`${d.target}% or lower`} sub={`High error rate above ${d.target + d.watchMargin}%`} info="Set by the Admin in Settings." />
+        <Kpi icon="search" label="SKUs audited" value={num(d.team.samples)} sub={d.team.skusAvailable ? `of ${num(d.team.skus)} SKUs built` : 'Total SKUs: Not available'} info="Audited SKUs are the ones the Audit Team picked and checked. Errors can only be found in these." />
+        <Kpi icon="target" label="Team error percentage" value={pct(d.team.errorRate)} rate={d.team.errorRate} sub={`${num(d.team.errorSkus)} SKUs with errors`} tone={tone} info="SKUs with errors ÷ SKUs audited × 100. A SKU with several errors is counted once." />
+        <Kpi icon="check" label="Attributes audited" value={d.team.attrsAvailable ? num(d.team.attrsAudited) : 'Not available'} sub={d.team.attrsAvailable ? `${num(d.team.attrErrors)} with errors` : undefined} info={NA_ATTR} />
+        <Kpi icon="pie" label="Attribute error %" value={d.team.attrsAvailable ? pct(d.team.attrErrorRate) : 'Not available'} rate={d.team.attrsAvailable ? d.team.attrErrorRate : null} info="Attributes with errors ÷ attributes audited × 100." />
+        <Kpi icon="list" label="Error rate" value={`${d.target}% or lower`} sub={`High error rate above ${d.target + d.watchMargin}%`} info="Set by the Admin in Settings." />
       </div>
 
       {can('users') && (achieved.length > 0 || improve.length > 0) && (
@@ -84,18 +92,20 @@ function Body({ d, params }) {
 
       {improve.length > 0 && (
         <Card className="mb" title="High error rate" info="These people are well above the set error rate. Open their feedback to see suggestions based on their own errors and send them the report.">
-          <div className="grid" style={{ gap: 8 }}>{improve.map((m) => (
-            <div key={m.id ?? m.name} className="row gap-s">
-              <button className="btn small danger" onClick={() => setSel(m)}>▲ {m.name} – {pct(m.errorRate)} <span className="muted">({m.errorSkus} of {m.samples})</span></button>
-              <span className="small muted">most common: {m.topTypes.map((t) => t.name).slice(0, 2).join(', ') || '—'}</span>
-              <span className="grow" />
-              {m.id != null && <button className="btn small primary" onClick={() => setFb(m)}>✉ Suggestions &amp; send feedback</button>}
-            </div>))}</div>
+          <ul className="hi-list">{improve.map((m) => (
+            <li key={m.id ?? m.name} className="hi-row">
+              <div style={{ minWidth: 0 }}>
+                <button type="button" className="hi-name" onClick={() => setSel(m)}>{m.name}</button>
+                <div className="hi-line">{m.errorSkus} of {m.samples} audited SKUs had errors · most common: {m.topTypes.map((t) => t.name).slice(0, 2).join(', ') || '—'}</div>
+              </div>
+              <span className="hi-num"><ErrPct v={m.errorRate} /></span>
+              {m.id != null && <button className="btn small" onClick={() => setFb(m)}>✉ Suggestions &amp; send feedback</button>}
+            </li>))}</ul>
         </Card>
       )}
 
       <Card title="Everyone at a glance" className="mb" info="Click a column heading to sort, or a name to see the full picture for that person." flush>
-        <div className="card-b">
+        <div className="card-b tbl-tight">
           <Tabs value={view} onChange={setView} items={[['sku', 'SKU based'], ['attr', 'Attribute based']]} />
           <DataTable key={view} columns={view === 'sku' ? cols : attrCols} rows={d.members} pageSize={15} rowKey={(m) => m.id ?? m.name} onRowClick={setSel} />
           {view === 'attr' && <><AttrNotice files={d.attrMissingFiles} /><p className="muted small">Attribute based counts the individual attributes inside the SKUs (colour, weight, size …) instead of whole SKUs. Attribute error % = attributes with errors ÷ attributes audited. A * means the number uses only the files that have attribute columns (hover for how many SKUs).</p></>}

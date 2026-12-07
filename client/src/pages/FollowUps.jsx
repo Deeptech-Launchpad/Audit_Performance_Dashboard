@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useApi } from '../lib/api.js';
 import { useFilters } from '../lib/filters.jsx';
-import { date, num, PT_CLASS, REAUDIT } from '../lib/format.js';
+import { date, num, pct, PT_CLASS, REAUDIT } from '../lib/format.js';
+import PageHero from '../components/PageHero.jsx';
 import FilterBar from '../components/FilterBar.jsx';
 import { Alert, Async, Card, DataTable, Kpi, PageHeader } from '../components/ui.jsx';
 import { Columns } from '../components/charts.jsx';
@@ -56,12 +57,14 @@ export default function FollowUps() {
       <FilterBar show={SHOW} />
       <Async state={st} emptyWhen={(d) => d.cases === 0} empty={<div className="card"><div className="empty"><h3>No cases to follow up</h3>No audited findings match these filters. Try widening the filters.</div></div>}>{(d) => (
         <>
+          <PageHero eyebrow="PT & Re-Audit" title={d.pt.pending ? `${num(d.pt.pending)} case${d.pt.pending === 1 ? ' is' : 's are'} still waiting for PT.` : 'No case is waiting for PT.'}
+            fig={{ value: pct((d.pt.completed / d.cases) * 100), fill: (d.pt.completed / d.cases) * 100, label: 'PT done', line: `${num(d.pt.completed)} of ${num(d.cases)} cases` }} />
           <div className="grid g-kpi mb">
-            <Kpi label="PT pending" value={num(d.pt.pending)} tone={d.pt.pending ? 'watch' : 'good'} info="Cases where the PT Status says the fix is not done or only partly done (for example “Not Updated” or “Updated/Not Updated”)." />
-            <Kpi label="PT done" value={num(d.pt.completed)} tone="good" info="Cases where the PT Status says the correction was made (for example “Updated” or “Checked”). Admin can change these meanings in Settings." />
-            <Kpi label="No PT status recorded" value={num(d.pt.not_recorded)} info="Audit findings where the PT Status column is empty. The system cannot tell if these were fixed, so they are NOT counted as pending (unless an Admin changes this in Settings)." />
-            <Kpi label="Re-audit done" value={num(d.reaudit.passed + d.reaudit.issues)} sub={`${num(d.reaudit.passed)} OK · ${num(d.reaudit.issues)} with issues`} info="Cases that already have a Re-Audit Comment. “OK” means the comment is only words like ok / okay / done; any other comment is the re-auditor’s notes, shown as “issues found”. Use the Re-audit buttons above the table to list each group." />
-            <Kpi label={`Waiting over ${d.warnDays} days`} value={num(d.olderThanWarn)} tone={d.olderThanWarn ? 'improve' : 'good'} info="Pending PT or re-audit cases older than the limit set in Settings." />
+            <Kpi icon="hourglass" label="PT pending" value={num(d.pt.pending)} tone={d.pt.pending ? 'watch' : 'good'} info="Cases where the PT Status says the fix is not done or only partly done (for example “Not Updated” or “Updated/Not Updated”)." />
+            <Kpi icon="check" label="PT done" value={num(d.pt.completed)} tone="good" info="Cases where the PT Status says the correction was made (for example “Updated” or “Checked”). Admin can change these meanings in Settings." />
+            <Kpi icon="info" label="No PT status recorded" value={num(d.pt.not_recorded)} info="Audit findings where the PT Status column is empty. The system cannot tell if these were fixed, so they are NOT counted as pending (unless an Admin changes this in Settings)." />
+            <Kpi icon="audit" label="Re-audit done" value={num(d.reaudit.passed + d.reaudit.issues)} sub={`${num(d.reaudit.passed)} OK · ${num(d.reaudit.issues)} with issues`} info="Cases that already have a Re-Audit Comment. “OK” means the comment is only words like ok / okay / done; any other comment is the re-auditor’s notes, shown as “issues found”. Use the Re-audit buttons above the table to list each group." />
+            <Kpi icon="clock" label={`Waiting over ${d.warnDays} days`} value={num(d.olderThanWarn)} tone={d.olderThanWarn ? 'improve' : 'good'} info="Pending PT or re-audit cases older than the limit set in Settings." />
           </div>
 
           {d.afterReaudit && (

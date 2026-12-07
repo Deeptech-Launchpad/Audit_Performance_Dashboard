@@ -1,0 +1,105 @@
+/* =====================================================================================================
+   ALL PAGES EXCEPT THE OVERVIEW: same style as the Overview (user's request, 2026-12-07: "update the remaining
+   pages to follow a similar design style, do not change the Overview"). Every rule starts with .page-x (set in
+   App.jsx on every page except "/") or .hero-page, so the Overview cannot change. Loaded last.
+   To undo: delete this file's import in main.jsx (code before it: data/backup/code-2026-12-07-before-other-pages).
+   ===================================================================================================== */
+
+/* ---------- top band: navy, the photo on the right side fading into the navy ---------- */
+.hero.hero-page { padding: 9px 22px; margin-bottom: 10px; background: linear-gradient(100deg, #150f38 0%, #1f1850 55%, #2c3a86 100%); }
+.hero-page.has-photo .hero-bg { left: auto; right: 0; width: 66%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%); mask-image: linear-gradient(90deg, transparent, #000 45%); }
+.hero.hero-page::before { display: none; }
+.hero.hero-page.has-photo::before { display: block; background: linear-gradient(90deg, rgba(21, 15, 56, 0) 30%, rgba(21, 15, 56, .42) 58%, rgba(21, 15, 56, .88) 82%); }
+.hero-page .hero-ring { width: 72px; height: 72px; }
+.hero-page .hero-ring::before { inset: 7px; }
+.hero-page .hero-ring::after { height: 12px; transform-origin: 1.5px 39px; }
+.hero-page .hero-ring.no-mark::after { display: none; }
+.hero-page .hero-num { font-size: 15.5px; letter-spacing: -.02em; color: #fff; }
+.hero-page[class*='tone-'] .hero-num { color: var(--hx-c); }
+.hero-page .hero-fig-txt { gap: 2px; min-width: 150px; }
+.hero-page .hero-fig-lbl { font-weight: 650; }
+.hero-page .hero-target { font-size: 12px; }
+
+/* ---------- headings, cards, gaps ---------- */
+.page-x .page-head p { max-width: 130ch; }
+.page-x .mb { margin-bottom: 12px; }
+.page-x .card, .page-x .howto, .page-x .rep-glance { box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+
+/* key-number cards: like the Overview (no colour lines, small grey icon) */
+.page-x .g-kpi, .page-x .g3:has(> .kpi), .page-x .g4:has(> .kpi) { gap: 8px; }
+.page-x .kpi { padding: 9px 12px 8px; border: 1px solid var(--line); border-radius: 10px; }
+.page-x .kpi::before { display: none; }
+.page-x .kpi:hover { transform: none; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+.page-x .kpi .lbl { min-height: 20px; gap: 5px; font-size: 12px; font-weight: 600; }
+.page-x .kpi-ico { flex: none; display: grid; place-items: center; color: var(--ink-3); }
+.page-x .kpi .val { margin-top: 2px; font-weight: 700; letter-spacing: -.015em; line-height: 1.25; }
+.page-x .kpi .sub { margin-top: 2px; line-height: 1.35; }
+
+/* ---------- switches: the Overview's pill ---------- */
+.page-x .tabs { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface-2); }
+.page-x .tabs button { margin: 0; padding: 5px 14px; border: 0; border-radius: 999px; font-size: 13px; font-weight: 620; }
+.page-x .tabs button.on { background: var(--surface); color: var(--brand); box-shadow: 0 1px 3px rgba(21, 32, 59, .16), 0 0 0 1px var(--line); }
+.page-x .tabs button:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.page-x .toolbar { align-items: center; border-bottom: 0; } .page-x .toolbar .tabs { margin: 0; } .page-x .toolbar-tools { padding: 0; }
+
+/* ---------- buttons: flat ---------- */
+.page-x .btn { border-radius: 8px; }
+.page-x .btn:hover { transform: none; box-shadow: none; }
+.page-x .btn.primary, .page-x .btn.primary:hover { box-shadow: 0 1px 2px rgba(16, 24, 40, .18); }
+.page-x .btn.danger { border-color: color-mix(in srgb, var(--improve) 40%, var(--line)); } .page-x .btn.danger:hover { background: var(--improve-bg); }
+
+/* ---------- tables ---------- */
+.page-x .tbl td { vertical-align: middle; }
+.page-x .tbl tbody tr:last-child td { border-bottom: 0; }
+.page-x .tbl tr:hover td { background: var(--surface-2); }
+.page-x .tbl .btn.link { padding: 0; text-align: left; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.page-x .tbl .btn.link:hover { text-decoration: underline; background: none; }
+.page-x .tag-wrap { min-width: 190px; } .page-x .tbl-tight .tag-wrap { min-width: 118px; }
+/* Product Team table: long headings may take two lines, so the Email buttons fit on the screen */
+.page-x .tbl-tight .tbl th { white-space: normal; vertical-align: bottom; line-height: 1.35; }
+.page-x .tbl-tight .tbl th, .page-x .tbl-tight .tbl td { padding-left: 5px; padding-right: 5px; }
+@media (max-width: 700px) { .page-x .card-b:has(> .tbl) { overflow-x: auto; } }
+.page-x .tbl td.num { white-space: nowrap; }
+.page-x .tag { border-radius: 6px; font-size: 11.5px; }
+
+/* ---------- notes ---------- */
+.page-x .alert { padding: 9px 13px; border-radius: 10px; font-size: 12.5px; line-height: 1.5; }
+.page-x .alert.info { border-color: color-mix(in srgb, var(--brand) 14%, var(--line)); }
+.page-x .alert.warn { border-color: color-mix(in srgb, var(--watch) 30%, var(--line)); }
+
+/* charts: key text in grey, like the Overview */
+.page-x .recharts-legend-item-text { color: var(--ink-2) !important; font-size: 11.5px; }
+.page-x .recharts-legend-icon { rx: 3px; }
+
+/* ---------- Product Team: people with a high error rate (rows like the Top 3) ---------- */
+.hi-list { list-style: none; margin: 0; padding: 0; }
+.hi-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 18px; padding: 6px 8px; }
+.hi-row + .hi-row { border-top: 1px solid var(--line-2); }
+.hi-row:hover { background: var(--surface-2); }
+.page-x .hi-name { display: block; max-width: 100%; padding: 0; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
+.page-x .hi-name:hover { color: var(--brand); text-decoration: underline; }
+.hi-line { margin-top: 1px; font-size: 11.5px; line-height: 1.35; color: var(--ink-3); }
+.hi-num { font-size: 18px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .hi-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; } .hi-row > .btn { grid-column: 1 / -1; justify-self: start; } }
+
+/* ---------- Category Performance ---------- */
+.page-x .cat-grid { gap: 10px; }
+.page-x .cat-card { padding: 12px 14px 10px; gap: 8px; border-radius: 10px; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+.page-x .cat-card::before { display: none; }
+.page-x .cat-card:hover { transform: none; border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); box-shadow: 0 4px 14px rgba(16, 24, 40, .08); }
+.page-x .cat-best { padding: 8px 10px; border-radius: 8px; }
+.page-x .avatar { background: var(--brand-soft); color: var(--brand); box-shadow: none; }
+
+/* ---------- Upload, Weekly Reports, Feedback board ---------- */
+.page-x .drop { padding: 22px 16px; border-width: 1.5px; border-color: color-mix(in srgb, var(--brand) 30%, var(--line)); border-radius: 10px; background: var(--surface); }
+.page-x .drop:hover, .page-x .drop.over { border-color: var(--brand); background: var(--brand-soft); }
+.page-x .drop > svg { color: var(--brand); }
+.rep-create { position: relative; isolation: isolate; overflow: hidden; }
+.rep-photo { position: absolute; z-index: -1; right: 0; top: 0; width: 46%; height: 100%; object-fit: cover; object-position: 50% 72%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 60%); mask-image: linear-gradient(90deg, transparent, #000 60%); }
+:root[data-theme='dark'] .rep-photo { opacity: .55; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .rep-photo { opacity: .55; } }
+@media (max-width: 900px) { .rep-photo { display: none; } }
+@media print { .hero-page, .rep-create { display: none !important; } }
+.page-x .rep-item { border-left: 0; padding-left: 14px; }
+.page-x .rep-item.on .badge { background: var(--surface); }
+.page-x .note-list .note-card { border-left: 1px solid var(--line); }

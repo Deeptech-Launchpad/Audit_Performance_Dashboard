@@ -5,6 +5,7 @@ import { download, useApi } from '../lib/api.js';
 import { useFilters } from '../lib/filters.jsx';
 import { date, num, pct } from '../lib/format.js';
 import { Async, Card, DataTable, Info, Kpi, PageHeader } from '../components/ui.jsx';
+import PageHero from '../components/PageHero.jsx';
 import FilterBar from '../components/FilterBar.jsx';
 import { useDetails } from '../components/Details.jsx';
 import '../gaps.css';
@@ -63,11 +64,13 @@ function Body({ d }) {
 
   return (
     <>
+      <PageHero eyebrow="Gap & Similar" title={`${num(k.gapAnySkus)} of ${num(k.skus)} SKUs ${k.gapAnySkus === 1 ? 'has' : 'have'} a gap note.`}
+        fig={k.gapRate == null ? undefined : { value: pct(k.gapRate), fill: k.gapRate, label: 'Gap rate', line: `${num(k.outsideSample)} outside the audit sample` }} />
       <div className="grid g4 mb">
-        <Kpi label="SKUs with a Gap note" value={num(k.gapSkus)} sub={`of ${num(k.skus)} SKUs`} info="SKUs whose Gap/Similar column has a note." />
-        <Kpi label="Outside the audit sample" value={num(k.outsideSample)} sub="problems found beyond the sample" info="SKUs with a Gap note that were NOT in the audit sample: the auditor found the same kind of problem on other SKUs." />
-        <Kpi label="SKUs with a Re-Gap note" value={num(k.reGapSkus)} sub="found during the re-audit" info="SKUs whose Re_Gap/Similar column has a note. Only the newer file layout (column L) has this column." />
-        <Kpi label="Gap rate" value={k.gapRate == null ? '—' : pct(k.gapRate)} sub={`${num(k.gapAnySkus)} SKUs with any note · ${num(k.attrsNamed)} attributes named`} info="SKUs with a Gap or Re-Gap note ÷ all SKUs × 100. Attributes named = attribute names of the SKU written in the notes (checked against the SKU's own attribute list)." />
+        <Kpi icon="gap" label="SKUs with a Gap note" value={num(k.gapSkus)} sub={`of ${num(k.skus)} SKUs`} info="SKUs whose Gap/Similar column has a note." />
+        <Kpi icon="box" label="Outside the audit sample" value={num(k.outsideSample)} sub="problems found beyond the sample" info="SKUs with a Gap note that were NOT in the audit sample: the auditor found the same kind of problem on other SKUs." />
+        <Kpi icon="search" label="SKUs with a Re-Gap note" value={num(k.reGapSkus)} sub="found during the re-audit" info="SKUs whose Re_Gap/Similar column has a note. Only the newer file layout (column L) has this column." />
+        <Kpi icon="pie" label="Gap rate" value={k.gapRate == null ? '—' : pct(k.gapRate)} sub={`${num(k.gapAnySkus)} SKUs with any note · ${num(k.attrsNamed)} attributes named`} info="SKUs with a Gap or Re-Gap note ÷ all SKUs × 100. Attributes named = attribute names of the SKU written in the notes (checked against the SKU's own attribute list)." />
       </div>
 
       <div className="grid g2 mb">
@@ -86,7 +89,7 @@ function Body({ d }) {
       </div>
 
       <Card title="By Product Team member" className="mb" flush info="Gap and Re-Gap notes count for the person who built the SKU. The error rate is not changed by them.">
-        <DataTable columns={memberCols} rows={d.members} rowKey={(m) => m.id ?? m.name} initialSort={{ key: 'gapSkus', dir: 'desc' }} pageSize={10} />
+        <div className="card-b"><DataTable columns={memberCols} rows={d.members} rowKey={(m) => m.id ?? m.name} initialSort={{ key: 'gapSkus', dir: 'desc' }} pageSize={10} /></div>
       </Card>
 
       <Card title={`All notes (${num(rows.length)})`} flush
@@ -94,7 +97,7 @@ function Body({ d }) {
           <select aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Gap and Re-Gap</option><option value="gap">Gap/Similar only</option><option value="regap">Re_Gap/Similar only</option></select>
           <select aria-label="Group" value={group} onChange={(e) => setGroup(e.target.value)}><option value="">All groups</option>{d.groups.map((g) => <option key={g.key} value={g.key}>{g.name}</option>)}</select>
         </div>}>
-        <DataTable columns={noteCols} rows={rows} rowKey={(n) => n.id} onRowClick={(n) => openSku(n.skuId)} pageSize={15} />
+        <div className="card-b"><DataTable columns={noteCols} rows={rows} rowKey={(n) => n.id} onRowClick={(n) => openSku(n.skuId)} pageSize={15} /></div>
       </Card>
     </>
   );

@@ -1,0 +1,53 @@
+/* =====================================================================================================
+   WHITE, NARROWER SIDE MENU + SMALLER PAGE LAYOUT (user's request, 2026-12-03: "reduce the dashboard layout
+   size, side size reduce, change it to white"). Colours and sizes only - same menu items, same pages.
+   Loaded last. To undo: delete this file's import in main.jsx.
+   ===================================================================================================== */
+
+/* ---------- side menu: white (dark theme: the dark card colour), narrower ---------- */
+:root { --side: 184px; }
+.side { background: var(--surface); color: var(--ink-2); border-right: 1px solid var(--line); padding: 10px 6px; }
+.side .brand { padding: 0 2px 8px; }
+.side .brand .logo-plate { padding: 4px 6px; background: transparent; }
+.side .brand .logo-plate img { max-width: 100px; }
+.brand-app { color: var(--ink-2); font-size: 11px; }
+.nav a { color: var(--ink-2); padding: 6px 7px; gap: 7px; font-size: 12px; font-weight: 550; white-space: nowrap; }
+.nav a svg { color: var(--ink-3); }
+.nav a:hover { background: var(--surface-2); color: var(--ink); transform: none; }
+.nav a:hover svg { color: var(--ink-2); transform: none; }
+.nav a.active { background: var(--brand-soft); color: var(--brand); font-weight: 650; box-shadow: inset 3px 0 0 var(--brand); }
+.nav a.active svg { color: var(--brand); transform: none; }
+.side-foot { border-top-color: var(--line-2); color: var(--ink-2); padding: 8px 2px 0; }
+.side-foot .muted { color: var(--ink-3); }
+.side .btn { background: var(--surface); border-color: var(--line); color: var(--ink); }
+.side .btn:hover { background: var(--surface-2); }
+.side .theme { background: var(--surface-2); border-color: var(--line); margin-bottom: 0; }
+.side .theme button { color: var(--ink-2); }
+.side .theme button.on { background: var(--surface); color: var(--brand); box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
+
+/* phone / tablet top strip follows the white menu */
+@media (max-width: 900px) {
+  .topbar { background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--line); }
+  .topbar .btn { background: var(--surface-2); color: var(--ink); border-color: var(--line); }
+  .topbar .logo-plate { background: transparent; }
+}
+
+/* ---------- smaller page layout ---------- */
+.main { padding: 10px 18px 30px; }
+.page-head { margin-bottom: 8px; }
+.page-head h1 { font-size: 17px; }
+.page-head p { font-size: 12px; }
+.filters { margin-bottom: 9px; }
+.grid { gap: 12px; }
+.mt { margin-top: 12px; }
+.card-h { padding: 10px 13px 0; }
+.card-b { padding: 8px 13px 11px; }
+.kpi { padding: 9px 12px; }
+
+/* Overview: top card and key-number cards a little smaller */
+.hero.hero-x { padding: 10px 22px; }
+.hero-x .hero-title { font-size: 18px; }
+.stat-grid { gap: 8px; }
+.stat { padding: 9px 12px 8px; }
+.stat-val { font-size: 22px; }
+.stat-sub { font-size: 11.5px; }

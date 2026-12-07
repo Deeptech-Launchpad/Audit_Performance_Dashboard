@@ -102,19 +102,25 @@ test('champions of the week: best Product Team person (lowest error rate, fair m
   const c = (await api('GET', '/api/champions')).body;
   assert.deepEqual([c.week.start, c.week.end, c.latest, c.weeks], ['2026-08-03', '2026-08-08', true, ['2026-08-03']]); // a week is Monday to Saturday
   assert.equal(c.teamErrorRate, 16.67);                                       // 4 error SKUs of 24 audited
-  assert.equal(c.product.length, 3);
-  assert.deepEqual(c.product.map((p) => p.errorRate), [14.29, 14.29, 20]);   // best first, Cy last
-  assert.equal(c.product[2].name, 'Cy');
+  assert.equal(c.target, 15);
+  assert.deepEqual(c.product.map((p) => p.errorRate), [14.29, 14.29]);       // Cy (20%) is above the 15% error rate in Settings: no medal
   assert.ok(['Ann', 'Dee'].includes(c.product[0].name));
   assert.deepEqual([c.audit[0].name, c.audit[0].skusAudited, c.audit[0].sharePct], ['Bob', 24, 100]);
+  // one month: same rules, the records of that calendar month
+  const m = (await api('GET', '/api/champions?period=month')).body;
+  assert.deepEqual([m.period, m.month, m.months, m.latest, m.week], ['month', '2026-08', ['2026-08'], true, null]);
+  assert.deepEqual([m.product, m.audit, m.teamErrorRate], [c.product, c.audit, c.teamErrorRate]);  // all August data is from that one week
+  const july = (await api('GET', '/api/champions?month=2026-07')).body;
+  assert.deepEqual([july.period, july.month, july.latest, july.product, july.audit], ['month', '2026-07', false, [], []]);
+  assert.equal((await api('GET', '/api/champions?month=2026-13')).status, 400);
   // a week without data: nobody, no guessing
   const none = (await api('GET', '/api/champions?week=2026-07-27')).body;
   assert.deepEqual([none.week.start, none.product, none.audit], ['2026-07-27', [], []]);
   // the fairness minimum applies: with minimum 8 audited SKUs only Cy (10) qualifies
-  await api('PUT', '/api/settings', { minSample: 8 });
+  await api('PUT', '/api/settings', { minSample: 8, errorTargetPct: 20 });
   const strict = (await api('GET', '/api/champions')).body;
   assert.deepEqual([strict.product.map((p) => p.name), strict.minSample], [['Cy'], 8]);
-  await api('PUT', '/api/settings', { minSample: 5 });
+  await api('PUT', '/api/settings', { minSample: 5, errorTargetPct: 15 });
   assert.equal((await api('GET', '/api/champions?week=nonsense')).status, 400);
   // viewers may look
   const admin = cookie; await api('POST', '/api/users', { username: 'view2', name: 'View', role: 'viewer', password: 'another-long-pass-1' });

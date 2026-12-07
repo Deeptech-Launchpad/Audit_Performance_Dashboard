@@ -23,6 +23,9 @@ const ICONS = {
   note: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM8 8h8M8 12h5',
   eye: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   eyeOff: 'M17.9 17.9A10.8 10.8 0 0 1 12 20c-7 0-11-8-11-8a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 8 11 8a19.9 19.9 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2M1 1l22 22',
+  box: 'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8', pie: 'M21.2 15.9A10 10 0 1 1 8 2.8M22 12A10 10 0 0 0 12 2v10z', list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+  target: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', layers: 'M12 2l10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5',
+  check: 'M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4L12 14l-3-3', hourglass: 'M6 2h12M6 22h12M7 2v4l5 6 5-6V2M7 22v-4l5-6 5 6v4',
   info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01',
 };
 export const Icon = ({ name, size }) => (
@@ -103,11 +106,11 @@ export function ErrPct({ v, plain }) {
   const Tag = plain ? 'span' : 'b';
   return <Tag className={tone ? `rate rate-${tone}` : undefined}>{pct(v)}</Tag>;
 }
-export function Kpi({ label, value, sub, info, tone, delta, rate }) {
+export function Kpi({ label, value, sub, info, tone, delta, rate, icon }) {
   const rt = useRateTone()(rate);
   return (
     <div className={`card kpi ${tone ? 'tone-' + tone : ''}`}>
-      <div className="lbl">{label}{info && <Info text={info} />}</div>
+      <div className="lbl">{icon && <span className="kpi-ico"><Icon name={icon} size={14} /></span>}{label}{info && <Info text={info} />}</div>
       <div className={`val ${rt ? `rate rate-${rt}` : ''}`}><AnimatedValue value={value} />{delta}</div>
       {sub && <div className="sub">{sub}</div>}
     </div>

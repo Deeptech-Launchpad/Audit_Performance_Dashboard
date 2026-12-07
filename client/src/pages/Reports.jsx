@@ -3,6 +3,7 @@ import { api, download, useApi } from '../lib/api.js';
 import { useAuth } from '../lib/auth.js';
 import { useMeta } from '../lib/filters.jsx';
 import { addDays, date, dateTime, num, pct, weekLabel } from '../lib/format.js';
+import photo from '../assets/pages/reports.jpg'; // see assets/CREDITS.md
 import { Alert, Async, Card, Delta, ErrPct, Icon, LevelBadge, PageHeader } from '../components/ui.jsx';
 
 const range = (a, b) => (a === b ? date(a) : `${date(a)} – ${date(b)}`);
@@ -215,7 +216,8 @@ export default function Reports() {
     <>
       <PageHeader title="Weekly Reports" subtitle="A summary of how the teams performed, ready to download as PDF or Excel. Weekly reports are made automatically every Monday." />
       {can('report') ? (
-        <Card title="Create a report" className="mb" info="A report for each finished Monday–Saturday week is also created automatically every Monday. Creating the same week again updates it.">
+        <Card title="Create a report" className="mb rep-create" info="A report for each finished Monday–Saturday week is also created automatically every Monday. Creating the same week again updates it.">
+          <img className="rep-photo" src={photo} alt="" />
           <Maker meta={meta} busy={busy} onCreate={create} />
           {msg && <div className="mt-s"><Alert kind={msg.kind}>{msg.text}</Alert></div>}
         </Card>

@@ -1,0 +1,102 @@
+/* =====================================================================================================
+   OVERVIEW: key-number cards, weekly bar chart, mistakes donut, Top 3 person cards (user's request, 2026-12-03, round 2:
+   "professional corporate design", Top 3 vertical with a person picture, a bar/pie chart instead of the line and list).
+   Same data, texts and clicks as before – only the look. Quiet motion; switched off for "reduce motion".
+   To undo: delete this file's import in main.jsx (and restore components/OverviewParts.jsx + pages/Overview.jsx).
+   ===================================================================================================== */
+
+/* ---------- key-number cards: white, thin border, grey label, one number ---------- */
+.stat { padding: 12px 14px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 1px 2px rgba(16, 24, 40, .05);
+  animation: soft-up .45s var(--ease) backwards; animation-delay: calc(var(--n, 0) * 40ms); transition: border-color .2s, box-shadow .2s; }
+.stat-grid > .stat:nth-child(2) { --n: 1; } .stat-grid > .stat:nth-child(3) { --n: 2; } .stat-grid > .stat:nth-child(4) { --n: 3; }
+.stat-grid > .stat:nth-child(5) { --n: 4; } .stat-grid > .stat:nth-child(6) { --n: 5; } .stat-grid > .stat:nth-child(7) { --n: 6; } .stat-grid > .stat:nth-child(8) { --n: 7; }
+/* no decoration lines on the cards (user, 2026-12-03): no colour bar on top, no edge line */
+.stat::before, .stat.tone-good::before, .stat.tone-watch::before, .stat.tone-improve::before { display: none; }
+.stat.clickable:hover { transform: none; border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); box-shadow: 0 4px 14px rgba(16, 24, 40, .08); }
+.stat-hit { border-radius: 10px; }
+.stat-lbl { gap: 6px; min-height: 20px; font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--ink-2); }
+.stat-ico { flex: none; display: grid; place-items: center; color: var(--ink-3); }
+.stat-lbl-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stat-val { margin-top: 2px; font-size: 26px; font-weight: 700; letter-spacing: -.015em; color: var(--ink); }
+.stat-sub { font-size: 11.5px; }
+.stat-go { top: 11px; right: 11px; width: 22px; height: 22px; background: transparent; color: var(--ink-3); opacity: .8; }
+.stat.clickable:hover .stat-go { color: var(--brand); background: var(--brand-soft); }
+
+/* ---------- weekly error % bar chart ---------- */
+.ov-trend { display: flex; flex-direction: column; } .ov-trend > .card-b { flex: 1; display: flex; flex-direction: column; }
+.trend-box { position: relative; flex: 1; } .trend-fill { position: absolute; inset: 0; }
+.trend-lbl { fill: var(--ink); font-size: 11.5px; font-weight: 700; }
+.trend-key { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0 44px; padding: 0; font-size: 11.5px; color: var(--ink-2); }
+.trend-key li { display: inline-flex; align-items: center; gap: 6px; }
+.trend-key i { width: 10px; height: 10px; border-radius: 3px; }
+.trend-key .k-good { background: var(--good); } .trend-key .k-watch { background: var(--watch); } .trend-key .k-improve { background: var(--improve); }
+.trend-tip { min-width: 170px; }
+.trend-tip-v { font-size: 16px; font-weight: 760; letter-spacing: -.02em; } .trend-tip-v span { font-size: 12px; font-weight: 500; color: var(--ink-3); letter-spacing: 0; }
+.trend-tip-s { margin-top: 2px; font-size: 12px; color: var(--ink-2); }
+
+.trend-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 9px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.trend-chip b { color: var(--ink); font-size: 13px; }
+.trend-chip-d { display: inline-flex; align-items: center; gap: 3px; font-weight: 650; }
+.trend-chip-d i { font-style: normal; font-size: 9px; }
+.trend-chip.down .trend-chip-d { color: var(--good); } .trend-chip.up .trend-chip-d { color: var(--improve); } .trend-chip.flat .trend-chip-d { color: var(--ink-3); }
+
+/* ---------- most common mistakes: donut + list ---------- */
+/* a little more room for the mistakes card (the bar chart needs less width than the old line) */
+.ov-main { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+@media (max-width: 1000px) { .ov-main { grid-template-columns: minmax(0, 1fr); } }
+.mkd { display: flex; align-items: flex-start; gap: 14px; }
+.mkd-chart { position: relative; flex: none; width: 156px; height: 156px; margin-top: 4px; }
+.mkd-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; text-align: center; }
+.mkd-center b { font-size: 22px; font-weight: 760; letter-spacing: -.02em; line-height: 1.1; color: var(--ink); }
+.mkd-center span { font-size: 11px; font-weight: 650; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; }
+.mkd-center em { font-style: normal; font-size: 11.5px; color: var(--ink-2); }
+.mkd-side { flex: 1; min-width: 0; }
+.mkd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.mkd-list > li { animation: soft-up .4s var(--ease) backwards; animation-delay: calc(.15s + var(--i) * 45ms); }
+.mkd-row { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: 7px; background: transparent;
+  font: inherit; text-align: left; color: inherit; text-decoration: none; cursor: pointer; transition: background .15s; }
+.mkd-list > li.on .mkd-row, .mkd-row:hover, .mkd-row:focus-visible { background: var(--surface-2); }
+.mkd-row:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.mkd-dot { width: 9px; height: 9px; border-radius: 2px; }
+.mkd-name { display: flex; align-items: center; min-width: 0; white-space: nowrap; font-size: 12.5px; font-weight: 600; }
+.mkd-nt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mkd-code { flex: none; margin-left: 6px; padding: 0 4px; border-radius: 4px; background: var(--surface-2); font-size: 10px; font-weight: 700; color: var(--ink-3); line-height: 15px; }
+.mkd-val { white-space: nowrap; font-size: 11.5px; color: var(--ink-3); } .mkd-val b { font-size: 13px; color: var(--ink); font-weight: 720; }
+.mkd-side .mix-more { margin-top: 4px; }
+
+/* ---------- Top 3: a ranked list, one row per person (medal | name + note | figure) ---------- */
+.t3-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.t3 { position: relative; display: grid; grid-template-columns: 29px minmax(0, 1fr) auto; align-items: center; column-gap: 12px;
+  padding: 10px 12px; border-radius: 8px; transition: background .15s;
+  animation: soft-up .45s var(--ease) backwards; animation-delay: calc(.1s + var(--i) * 70ms); }
+.t3 + .t3::after { content: ''; position: absolute; left: 12px; right: 12px; top: 0; border-top: 1px solid var(--line-2); }
+.t3:hover { background: var(--surface-2); }
+.t3:hover::after, .t3:hover + .t3::after { opacity: 0; }
+
+.t3 .medal { display: block; width: 29px; height: 36px; }
+
+.t3-who { min-width: 0; }
+.t3-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 600; line-height: 1.3; color: var(--ink); text-decoration: none; }
+.t3:hover .t3-name { color: var(--brand); }
+.t3-name::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 8px; } /* the whole row opens the person */
+.t3-name:focus-visible { outline: none; } .t3-name:focus-visible::before { outline: 2px solid var(--brand); outline-offset: 1px; }
+.t3-line { margin-top: 2px; font-size: 11.5px; line-height: 1.35; color: var(--ink-3); }
+
+/* the figure, right aligned: number on top, its unit small underneath */
+.t3-fig { display: flex; flex-direction: column; align-items: flex-end; text-align: right; color: var(--ink); }
+.t3-num { font-size: 18px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.t3-unit { margin-top: 1px; font-size: 10.5px; font-weight: 550; letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; }
+
+/* ---------- motion (quiet) ---------- */
+@keyframes soft-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .stat, .mkd-list > li, .t3 { animation: none !important; }
+}
+
+/* ---------- smaller screens ---------- */
+@media (max-width: 1180px) and (min-width: 1001px) { .mkd { flex-direction: column; align-items: center; } .mkd-side { width: 100%; } }
+@media (max-width: 560px) {
+  .stat-lbl { align-items: flex-start; } .stat-lbl-t { white-space: normal; }
+  .mkd { flex-direction: column; align-items: center; } .mkd-side { width: 100%; }
+  .t3 { padding: 9px 6px; column-gap: 10px; } .t3 + .t3::after { left: 6px; right: 6px; }
+}

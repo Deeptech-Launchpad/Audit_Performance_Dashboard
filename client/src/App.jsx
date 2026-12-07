@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { AuthCtx } from './lib/auth.js';
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { api, useApi } from './lib/api.js';
@@ -42,6 +42,34 @@ function ThemeSwitch() {
   );
 }
 
+/** Top-right profile button: the signed-in person's initials, name and role; opens a small menu with Sign out. */
+function ProfileMenu({ user, onLogout }) {
+  const [open, setOpen] = useState(false); const box = useRef();
+  useEffect(() => {
+    if (!open) return undefined;
+    const out = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', out); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', out); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const initials = String(user.name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  return (
+    <div className="profile" ref={box}>
+      <button className="profile-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span className="profile-av" aria-hidden="true">{initials}</span>
+        <span className="profile-who"><b>{user.name}</b><span>{ROLE_LABEL[user.role]}</span></span>
+        <svg className="profile-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      {open && (
+        <div className="profile-menu" role="menu">
+          <div className="profile-menu-h"><span className="profile-av" aria-hidden="true">{initials}</span><div><b>{user.name}</b><div className="muted">{ROLE_LABEL[user.role]}</div></div></div>
+          <button role="menuitem" className="profile-item" onClick={onLogout}><Icon name="logout" /> Sign out</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Shell({ user, onLogout }) {
   const meta = useApi('/api/meta'); const [open, setOpen] = useState(false); const loc = useLocation();
   const board = !!user.developer || user.role === 'manager'; // Feedback board: developer accounts + Audit Managers only
@@ -63,13 +91,14 @@ function Shell({ user, onLogout }) {
               <NavLink key={to} to={{ pathname: to, search: loc.search }} end={to === '/'} className={({ isActive }) => (isActive ? 'active' : '')}><Icon name={icon} />{label}{to === '/notes' && notes.data?.open > 0 && <span className="nav-count" title={`${notes.data.open} open note(s)`}>{notes.data.open}</span>}</NavLink>))}</div>
             <div className="side-foot">
               <ThemeSwitch />
-              <div><b>{user.name}</b></div><div className="muted">{ROLE_LABEL[user.role]}</div>
-              <button className="btn small mt-s" onClick={onLogout}><Icon name="logout" /> Sign out</button>
             </div>
           </nav>
           <main className="main" id="main">
-            <div className="searchbar"><SearchBox /></div>
-            <div className="page" key={loc.pathname}><Routes>
+            <header className="appbar">
+              <div className="searchbar"><SearchBox /></div>
+              <ProfileMenu user={user} onLogout={onLogout} />
+            </header>
+            <div className={loc.pathname === '/' ? 'page' : 'page page-x'} key={loc.pathname}><Routes>
               <Route path="/" element={<Overview />} /><Route path="/content" element={<ContentTeam />} /><Route path="/categories" element={<Categories />} /><Route path="/audit" element={<AuditTeam />} />
               <Route path="/errors" element={<ErrorAnalysis />} /><Route path="/gaps" element={<Gaps />} /><Route path="/follow-ups" element={<FollowUps />} /><Route path="/records" element={<Navigate to="/" replace />} />
               <Route path="/upload" element={<Upload />} /><Route path="/reports" element={<Reports />} /><Route path="/settings" element={<Settings />} />{board && <Route path="/notes" element={<Notes />} />}

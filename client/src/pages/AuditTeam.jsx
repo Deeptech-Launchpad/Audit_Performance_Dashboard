@@ -3,6 +3,8 @@ import { useApi } from '../lib/api.js';
 import { useFilters } from '../lib/filters.jsx';
 import { num, pct, weekLabel } from '../lib/format.js';
 import { AttrNotice, Alert, Async, Card, DataTable, Drawer, Info, Kpi, PageHeader } from '../components/ui.jsx';
+import PageHero from '../components/PageHero.jsx';
+import photo from '../assets/pages/audit-team.jpg'; // see assets/CREDITS.md
 import FilterBar from '../components/FilterBar.jsx';
 import { Columns, SLOTS, Stacked } from '../components/charts.jsx';
 
@@ -18,8 +20,7 @@ export default function AuditTeam() {
     <>
       <PageHeader title="Audit Team Activity" subtitle="How much each auditor checked, and how their findings are being followed up." />
       <FilterBar show={['period', 'builder', 'auditor', 'file', 'project']} />
-      <Alert kind="info"><b>Please note:</b> “Errors found” shows workload, not quality. A higher number does not mean a better or worse auditor. The quality of the SKUs themselves (error percentage) is on the Product Team page.</Alert>
-      <div className="mt"><Async state={st} emptyWhen={(d) => !d.auditors.length}>{(d) => <><AttrNotice files={d.attrMissingFiles} /><Body d={d} /></>}</Async></div>
+      <Async state={st} emptyWhen={(d) => !d.auditors.length}>{(d) => <Body d={d} />}</Async>
     </>
   );
 }
@@ -40,7 +41,7 @@ function Body({ d }) {
     { key: 'share', label: 'Share of team workload', sort: (a) => a.share, render: (a) => (<div className="row gap-s" style={{ flexWrap: 'nowrap' }}><div className="bar" style={{ width: 80 }}><i style={{ width: `${a.share || 0}%` }} /></div><span className="nowrap">{pct(a.share)}</span></div>) },
     { key: 'classifications', label: <>Errors found <Info text="Individual errors the auditor recorded. This shows workload, not performance." /></>, num: true },
     { key: 'errorSkus', label: 'SKUs with errors found', num: true },
-    { key: 'byType', label: 'Error types found', sort: false, render: (a) => (a.byType.length ? a.byType.map((t) => <span key={t.code} className="tag" title={t.name}>{t.code} ×{t.classifications}</span>) : <span className="muted">None</span>) },
+    { key: 'byType', label: 'Error types found', sort: false, render: (a) => (a.byType.length ? <div className="tag-wrap">{a.byType.map((t) => <span key={t.code} className="tag" title={t.name}>{t.code} ×{t.classifications}</span>)}</div> : <span className="muted">None</span>) },
     { key: 'pt', label: 'PT follow-up', sort: (a) => a.pt.pending, render: (a) => <span className="nowrap">✔ {a.pt.completed} done · ● {a.pt.pending} pending{noStatus(a) > 0 && <> · ? {noStatus(a)} no status</>}</span> },
     { key: 'reaudit', label: 'Re-audit', sort: (a) => a.reaudit.pending, render: (a) => <span className="nowrap">✔ {reDone(a)} done · ● {a.reaudit.pending} pending</span> },
     { key: 'attrsAudited', label: <>Attributes audited <Info text="Attributes that had a value on the SKUs this auditor audited (plus attributes they flagged as left empty). Attribute-based workload." /></>, num: true, sort: (a) => a.attrsAudited, render: (a) => (a.attrsAvailable ? num(a.attrsAudited) : <span className="muted" title="The uploaded file has no attribute columns.">Not available</span>) },
@@ -50,14 +51,20 @@ function Body({ d }) {
     { key: 'closedCases', label: <>Completed cases <Info text="Cases where PT has fixed the issue and the re-audit has been written." /></>, num: true },
   ];
 
+  const skus = total((a) => a.skusAudited), cases = total((a) => a.cases), closed = total((a) => a.closedCases);
+
   return (
     <>
+      <PageHero eyebrow="Audit Team" title={`${A.length === 1 ? A[0].name : `${num(A.length)} auditors`} checked ${num(skus)} SKU${skus === 1 ? '' : 's'}.`} photo={photo} at="50% 60%"
+        fig={cases ? { value: pct((closed / cases) * 100), fill: (closed / cases) * 100, label: 'Cases completed', line: `${num(closed)} of ${num(cases)} cases` } : undefined} />
+      <AttrNotice files={d.attrMissingFiles} />
+      <div className="mb"><Alert kind="info"><b>Please note:</b> “Errors found” shows workload, not quality. A higher number does not mean a better or worse auditor. The quality of the SKUs themselves (error percentage) is on the Product Team page.</Alert></div>
       <div className="grid g-kpi mb">
-        <Kpi label="Auditors" value={num(A.length)} />
-        <Kpi label="SKUs audited" value={num(total((a) => a.skusAudited))} info="Sum across auditors. A SKU checked by two auditors counts twice." />
-        <Kpi label="Audit records" value={num(d.totalRecords)} />
-        <Kpi label="Pending cases" value={num(total((a) => a.pendingCases))} tone={total((a) => a.pendingCases) ? 'watch' : 'good'} info="Cases waiting on PT or on a re-audit." />
-        <Kpi label="Completed cases" value={num(total((a) => a.closedCases))} tone="good" />
+        <Kpi icon="users" label="Auditors" value={num(A.length)} />
+        <Kpi icon="search" label="SKUs audited" value={num(total((a) => a.skusAudited))} info="Sum across auditors. A SKU checked by two auditors counts twice." />
+        <Kpi icon="list" label="Audit records" value={num(d.totalRecords)} />
+        <Kpi icon="hourglass" label="Pending cases" value={num(total((a) => a.pendingCases))} tone={total((a) => a.pendingCases) ? 'watch' : 'good'} info="Cases waiting on PT or on a re-audit." />
+        <Kpi icon="check" label="Completed cases" value={num(total((a) => a.closedCases))} tone="good" />
       </div>
 
       <Card className="mb" title="Auditors" info="Click a name for more detail. Click a heading to sort." flush>

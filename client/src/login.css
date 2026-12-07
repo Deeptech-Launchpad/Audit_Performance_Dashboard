@@ -1,4 +1,4 @@
-/* Sign-in page: animated audit illustration (left) + form (right). Light and dark both work; motion stops when the computer asks for less motion. */
+﻿/* Sign-in page: animated audit illustration (left) + form (right). Light and dark both work; motion stops when the computer asks for less motion. */
 .login { height: 100vh; height: 100dvh; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); background: var(--bg); color: var(--ink); }
 
 /* ---------- left: brand panel with the illustration ---------- */
@@ -16,7 +16,7 @@
 .login-art .logo-plate { padding: 5px 9px; border-radius: 9px; }
 .login-art .logo-plate img { width: clamp(80px, 13vh, 108px); }
 .login-copy { position: relative; animation: lgUp .7s cubic-bezier(.2,.8,.2,1) .1s both; }
-.login-copy h2 { margin: clamp(2px, .8vh, 6px) 0 clamp(4px, 1.2vh, 10px); font-size: clamp(16px, min(1.8vw, 3.3vh), 25px); line-height: 1.18; font-weight: 780; letter-spacing: -.4px; }
+.login-copy h2 { margin: clamp(2px, .8vh, 6px) 0 clamp(4px, 1.2vh, 10px); font-size: clamp(16px, min(1.8vw, 3.3vh), 25px); line-height: 1.18; font-weight: 760; letter-spacing: -.2px; }
 .login-copy h2 span { background: linear-gradient(90deg, #32c3eb, #b2cd3d); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .login-copy p { margin: 0; max-width: 470px; font-size: clamp(11.5px, 1.65vh, 13px); line-height: 1.55; color: rgba(255,255,255,.82); }
 /* the picture takes whatever height is left and shrinks with the window (never pushes the page into scrolling) */
@@ -43,7 +43,7 @@
 .login-side { display: grid; place-items: center; padding: clamp(12px, 3vh, 32px) 24px; position: relative; min-height: 0; overflow-y: auto; }
 .login-card { width: min(350px, 100%); animation: lgUp .6s cubic-bezier(.2,.8,.2,1) .05s both; }
 .login-card.shake { animation: lgShake .45s ease-in-out; }
-.login-card h1 { margin: 0 0 clamp(2px, .8vh, 6px); font-size: clamp(18px, 3vh, 22px); font-weight: 780; letter-spacing: -.4px; }
+.login-card h1 { margin: 0 0 clamp(2px, .8vh, 6px); font-size: clamp(18px, 3vh, 22px); font-weight: 760; letter-spacing: -.2px; }
 .login-sub { margin: 0 0 clamp(10px, 2.6vh, 22px); color: var(--ink-3); font-size: clamp(11.5px, 1.75vh, 12.5px); line-height: 1.45; }
 .login-field { display: block; margin-bottom: clamp(8px, 1.8vh, 14px); }
 .lf-label { display: block; font-size: 12px; font-weight: 650; color: var(--ink-2); margin-bottom: clamp(3px, .7vh, 6px); }

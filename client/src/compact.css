@@ -74,54 +74,7 @@ body { font-size: 13px; }
 .cat-card h3 { font-size: 14.5px; }
 .cat-rate b { font-size: 18px; }
 
-/* champion button and pop-up */
-.champ-root { right: 18px; bottom: 18px; gap: 8px; }
-.champ-fab { width: 48px; height: 48px; }
-.champ-fab > svg { width: 23px; height: 23px; }
-.champ-pop { width: min(350px, calc(100vw - 32px)); max-height: calc(100vh - 84px); padding: 11px 12px; border-radius: 16px; }
-.champ-head { margin-bottom: 6px; }
-.champ-title { font-size: 14px; }
-.champ-sub { font-size: 11.5px; }
-.champ-x { width: 26px; height: 26px; font-size: 17px; }
-.champ-week { margin-bottom: 7px; font-size: 11.5px; }
-.champ-week select { min-height: 26px; padding: 2px 6px; }
-.champ-card { padding: 8px 11px; margin-bottom: 7px; border-radius: 12px; }
-.champ-card-top { margin-bottom: 4px; }
-.champ-chip { font-size: 9.5px; padding: 2px 8px; }
-.champ-ribbon { font-size: 10.5px; padding: 2px 8px; }
-.champ-row { gap: 10px; }
-.champ-avatar { width: 42px; height: 42px; font-size: 15px; border-width: 2px; }
-.champ-star { width: 18px; height: 18px; }
-.champ-star svg { width: 10px; height: 10px; }
-.champ-name { font-size: 14.5px; }
-.champ-stat { margin: 0 0 1px; }
-.champ-stat b { font-size: 18px; }
-.champ-stat span { font-size: 11.5px; }
-.champ-line { font-size: 11px; line-height: 1.35; }
-.champ-next { margin-top: 5px; padding-top: 4px; font-size: 11px; }
-.champ-note { font-size: 10.5px; line-height: 1.35; }
 
-/* Champions: Product Team top 3 (Gold, Silver, Platinum) one under the other */
-.podium { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; position: relative; }
-.podium-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16); animation: podium-in .45s var(--ease, ease) both; animation-delay: var(--dl); }
-.podium-row.m-gold { background: rgba(255, 207, 64, .2); border-color: rgba(255, 214, 90, .65); }
-.podium-medal { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #3a2a00; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .18), 0 1px 3px rgba(0, 0, 0, .3); }
-.m-gold .podium-medal { background: radial-gradient(circle at 35% 30%, #fff3b0, #ffcc33 45%, #c8901a); }
-.m-silver .podium-medal { background: radial-gradient(circle at 35% 30%, #ffffff, #cfd6de 45%, #8e99a6); color: #263040; }
-.m-platinum .podium-medal { background: radial-gradient(circle at 35% 30%, #ffffff, #bfe6ff 40%, #5b9bd1); color: #0f2d4d; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .18), 0 0 8px rgba(150, 215, 255, .8); }
-.m-platinum .podium-avatar { border-color: #a8dcff; }
-.podium-avatar { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: rgba(255, 255, 255, .2); border: 2px solid rgba(255, 255, 255, .85); }
-.m-gold .podium-avatar { width: 38px; height: 38px; font-size: 13.5px; border-color: #ffd84d; }
-.podium-info { min-width: 0; flex: 1; display: flex; flex-direction: column; }
-.podium-name { font-weight: 750; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.m-gold .podium-name { font-size: 15px; }
-.podium-line { font-size: 11px; opacity: .92; line-height: 1.35; }
-.podium-tag { font-weight: 700; } .m-gold .podium-tag { color: #ffd84d; } .m-silver .podium-tag { color: #dfe5ec; } .m-platinum .podium-tag { color: #a8dcff; }
-.podium-rate { flex: none; text-align: right; font-size: 18px; font-weight: 800; line-height: 1; }
-.podium-rate small { display: block; font-size: 10px; font-weight: 500; opacity: .85; margin-top: 2px; }
-.m-gold .podium-rate { font-size: 21px; }
-@keyframes podium-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .podium-row { animation: none; } }
 
 /* Password box with show / hide eye */
 .pw-wrap { position: relative; display: block; flex: 1; min-width: 0; }
@@ -150,7 +103,3 @@ body { font-size: 13px; }
 .rate.rate-good { color: var(--good) !important; } .rate.rate-watch { color: var(--watch) !important; } .rate.rate-improve { color: var(--improve) !important; }
 
 /* Champions: Product Team "Attribute based | SKU based" switch */
-.champ-basis { position: relative; display: inline-flex; gap: 2px; margin-top: 8px; padding: 2px; border-radius: 99px; background: rgba(255, 255, 255, .14); }
-.champ-basis button { border: 0; background: none; color: rgba(255, 255, 255, .85); font: inherit; font-size: 11.5px; font-weight: 650; padding: 3px 10px; border-radius: 99px; cursor: pointer; }
-.champ-basis button.on { background: #fff; color: #241b5c; }
-.champ-basis button:disabled { opacity: .45; cursor: not-allowed; }

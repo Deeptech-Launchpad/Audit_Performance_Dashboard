@@ -13,13 +13,13 @@
 .hero.tone-watch { background: radial-gradient(120% 140% at 100% 0%, var(--watch-bg) 0%, var(--surface) 55%), var(--surface); }
 .hero-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .hero-eyebrow { font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
-.hero-title { margin: 0; font-size: 32px; line-height: 1.15; letter-spacing: -.03em; font-weight: 790; }
+.hero-title { margin: 0; font-size: 32px; line-height: 1.15; letter-spacing: -.012em; font-weight: 790; }
 .hero-ok { color: var(--good); margin-right: 4px; }
 .hero-sentence { margin: 0; font-size: 16px; color: var(--ink-2); max-width: 54ch; } .hero-sentence b { color: var(--ink); }
 
 .hero-fig { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .hero-fig-lbl { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 620; color: var(--ink-2); }
-.hero-num { font-size: 76px; line-height: 1; font-weight: 790; letter-spacing: -.045em; margin: 2px 0 2px; } /* proportional figures: a big standalone number */
+.hero-num { font-size: 76px; line-height: 1; font-weight: 790; letter-spacing: -.03em; margin: 2px 0 2px; } /* proportional figures: a big standalone number */
 .hero-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .hero-target { font-size: 13px; color: var(--ink-3); }
 
@@ -46,7 +46,7 @@
 .stat-lbl, .stat-val, .stat-sub { position: relative; pointer-events: none; }
 .stat-lbl { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 580; color: var(--ink-2); padding-right: 26px; }
 .stat-lbl .info { pointer-events: auto; position: relative; z-index: 2; }
-.stat-val { font-size: 38px; line-height: 1.15; font-weight: 780; letter-spacing: -.04em; }
+.stat-val { font-size: 38px; line-height: 1.15; font-weight: 780; letter-spacing: -.025em; }
 .stat-val.is-text { font-size: 22px; line-height: 1.6; letter-spacing: -.01em; font-weight: 700; color: var(--ink-3); } /* “Not available” is a message, not a number */
 .stat-sub { font-size: 12.5px; color: var(--ink-3); line-height: 1.35; }
 .stat-go { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-size: 13px; font-weight: 800; opacity: .55; transition: opacity .2s, transform .25s var(--ease); pointer-events: none; }

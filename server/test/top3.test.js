@@ -91,6 +91,22 @@ test('champion pop-up: the auditor is picked by error types found, in the same o
   assert.deepEqual(c.audit.map((a) => a.name), (await top()).audit.map((a) => a.name));
 });
 
+test('champion pop-up, Product Team: never anybody above the error rate set in Settings, by week and by month, same people as the Overview', async () => {
+  for (const target of [20, 10, 5, 4, 3, 0]) {
+    await setTarget(target);
+    const overviewNames = (await top()).content.map((p) => p.name);
+    for (const q of ['', '?period=month']) {
+      const c = (await api('GET', '/api/champions' + q)).body;
+      assert.equal(c.target, target);
+      assert.ok(c.product.every((p) => p.errorRate <= target), `target ${target}: ${JSON.stringify(c.product)}`);
+      assert.ok(c.productAttr.every((p) => p.attrErrorRate <= target));
+      assert.deepEqual(c.product.map((p) => p.name), overviewNames);     // this file has no attribute columns, so the Overview is SKU based too
+    }
+  }
+  assert.deepEqual((await api('GET', '/api/champions')).body.product.map((p) => p.name), ['Dee']);  // 0 %: only Dee
+  await setTarget(10);
+});
+
 async function personId(role, name) { const m = (await api('GET', '/api/meta')).body; return (role === 'content' ? m.builders : m.auditors).find((p) => p.name === name).id; }
 const builderId = (n) => personId('content', n);
 const auditorId = (n) => personId('auditor', n);

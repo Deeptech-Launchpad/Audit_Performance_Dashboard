@@ -55,4 +55,18 @@ test('Top 3 – Product Team: ranked by attribute error % (comment attributes in
   await call('PUT', '/api/settings', { errorTargetPct: 5 });  // Bob's 12.5 % is above the set error rate -> left out
   top = (await call('GET', '/api/overview')).top;
   assert.deepEqual(top.content.map((x) => x.name), ['Cy', 'Ann']);
+  assert.deepEqual((await call('GET', '/api/champions')).productAttr.map((x) => x.name), ['Cy', 'Ann']); // the champion pop-up follows the same limit
+});
+
+test('champion pop-up, Audit Team: SKU based = most error types found, attribute based = most attributes marked wrong', async () => {
+  const row = (sku, auditor, e) => [sku, 'Dee', 'FA', auditor, ...(e || ['', '', 'ok']), '', '', '', '', '', '', '', ...ATTS];
+  // Xan: 2 SKUs with one wrong attribute each (2 error types, 2 attributes). Yve: 1 SKU with three wrong attributes (1 error type, 3 attributes). Zed: no errors.
+  const data = [row('X1', 'Xan', ['DM', 'Color', '<Color>Red']), row('X2', 'Xan', ['DM', 'Size', '<Size>L']), row('Y1', 'Yve', ['DM', 'Color', '<Color>Red, <Size>L, <Width>2 in']), row('Z1', 'Zed')];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([HEAD, ...data]), 'Data');
+  const f = new FormData(); f.append('files', new Blob([XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' })]), 'auditors.xlsx');
+  const st = await call('POST', '/api/uploads', f);
+  await call('POST', `/api/uploads/${st.files[0].id}/commit`, { auditDate: '2026-12-01', project: 'Top' });
+  const c = await call('GET', '/api/champions');
+  assert.deepEqual(c.audit.map((a) => [a.name, a.classifications]), [['Xan', 2], ['Yve', 1]]);
+  assert.deepEqual(c.auditAttr.map((a) => [a.name, a.attrErrors]), [['Yve', 3], ['Xan', 2]]);
 });

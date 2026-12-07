@@ -104,17 +104,25 @@ export function attributeTypeBreakdown(all, errTypes) {
   return Object.values(by).sort((a, b) => a.mixed - b.mixed || b.attributes - a.attributes || a.code.localeCompare(b.code));
 }
 
+/** THE rule for "best Product Team people". Every Top 3 / champion list must use this function - never write a second copy of the rule.
+ *  (Until 2026-12-07 the champion pop-up had its own copy without the set error rate, so people with 16.7 % got a medal while the limit was 5 %.)
+ *  At most 3 people, with enough audited SKUs (rank), AT OR UNDER the error rate set in Settings, lowest first. Fewer than 3, or nobody, is fine.
+ *  basis 'attribute' = attribute error % (people with attribute columns only), 'sku' = SKU error %. */
+export function bestProduct(members, s, basis) {
+  const ranked = members.filter((x) => x.rank != null);
+  const list = basis === 'attribute'
+    ? ranked.filter((x) => hasAttrRate(x) && x.attrErrorRate <= s.errorTargetPct).sort((a, b) => a.attrErrorRate - b.attrErrorRate || b.attrsAudited - a.attrsAudited || a.attrErrors - b.attrErrors)
+    : ranked.filter((x) => x.errorRate <= s.errorTargetPct); // contentTeam() already sorted them: lowest SKU error % first
+  return list.slice(0, 3).map((x, i) => ({ id: x.id, name: x.name, rank: i + 1, errorRate: x.errorRate, samples: x.samples, errorSkus: x.errorSkus,
+    attrErrorRate: x.attrErrorRate ?? null, attrErrors: x.attrErrors ?? null, attrsAudited: x.attrsAudited ?? null }));
+}
+const hasAttrRate = (x) => x.attrsAvailable && x.attrErrorRate != null && x.attrsAudited > 0;
+
 /** Overview "Top 3 – Product Team": attribute error % when the files have attribute columns, otherwise SKU error %. */
 export function topProduct(members, s) {
-  const ranked = members.filter((x) => x.rank != null);
-  const withAttr = ranked.filter((x) => x.attrsAvailable && x.attrErrorRate != null && x.attrsAudited > 0);
-  const out = (x, i) => ({ id: x.id, name: x.name, rank: i + 1, errorRate: x.errorRate, samples: x.samples, errorSkus: x.errorSkus,
-    attrErrorRate: x.attrErrorRate ?? null, attrErrors: x.attrErrors ?? null, attrsAudited: x.attrsAudited ?? null });
-  if (withAttr.length) {
-    const list = withAttr.filter((x) => x.attrErrorRate <= s.errorTargetPct).sort((a, b) => a.attrErrorRate - b.attrErrorRate || b.attrsAudited - a.attrsAudited || a.attrErrors - b.attrErrors);
-    return { content: list.slice(0, 3).map(out), basis: 'attribute', leftOut: ranked.length - withAttr.length };
-  }
-  return { content: ranked.filter((x) => x.level === 'good').slice(0, 3).map(out), basis: 'sku', leftOut: 0 };
+  const ranked = members.filter((x) => x.rank != null); const withAttr = ranked.filter(hasAttrRate).length;
+  const basis = withAttr ? 'attribute' : 'sku';
+  return { content: bestProduct(members, s, basis), basis, leftOut: withAttr ? ranked.length - withAttr : 0 };
 }
 
 /** "Best auditor" order, used by the Overview Top 3 and the champion pop-up: most error types found, then more SKUs with errors, then more SKUs audited. */

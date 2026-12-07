@@ -59,8 +59,5 @@
 .kpi.tone-good::before, .stat.tone-good::before { background: var(--good); }
 .kpi.tone-watch::before, .stat.tone-watch::before { background: var(--watch); }
 .kpi.tone-improve::before, .stat.tone-improve::before { background: var(--improve); }
-.champ-fab.is-open { background: linear-gradient(135deg, #2f2578, #150f38); box-shadow: 0 10px 26px rgba(21, 15, 56, .5); }
-.champ-product { background: linear-gradient(135deg, #150f38, #342a86); }
-.champ-audit { background: linear-gradient(135deg, #0b5f7a, #1d86a6); }
 .auth { background: radial-gradient(1100px 560px at 8% -10%, color-mix(in srgb, var(--logo-sky) 22%, var(--bg)) 0, transparent 62%), radial-gradient(900px 520px at 108% 110%, color-mix(in srgb, var(--logo-lime) 20%, var(--bg)) 0, transparent 58%), var(--bg); }
 .auth::before { background: var(--logo-sky); } .auth::after { background: var(--logo-lime); }

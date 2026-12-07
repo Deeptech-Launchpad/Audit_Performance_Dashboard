@@ -3,7 +3,7 @@ import * as XLSX from 'xlsx';
 import { wrap, HttpError } from '../lib/http.js';
 import { need } from './auth.js';
 import { parseFilters, loadRecords, dataBounds } from '../analytics/loader.js';
-import { overview, contentTeam, auditTeam, errorAnalysis, followUps, weeklyTrend, dailyTrend, metrics, byErrorsFound } from '../analytics/compute.js';
+import { overview, contentTeam, auditTeam, errorAnalysis, followUps, weeklyTrend, dailyTrend, metrics, byErrorsFound, bestProduct } from '../analytics/compute.js';
 import { buildSuggestions } from '../analytics/suggestions.js';
 import { getSettings, getErrorTypes } from '../services/settings.js';
 import { nowIn, weekStart, weekEnd, previousPeriod, fmtRange } from '../lib/dates.js';
@@ -63,28 +63,31 @@ export function dataRouter(db) {
     res.json({ people, projects, files, skus });
   }));
 
-  // Champions of one week (Mon-Sat) for the floating champion button on the Overview. Ignores the page filters: it is the whole team's week.
-  //   Product Team: lowest error % among people with enough audited SKUs that week (same fairness rule as everywhere).
+  // Champions of one week (Mon-Sat) or one calendar month (?period=month or ?month=2026-09) for the Champions button on the Overview. Ignores the page filters: it is the whole team's week.
+  //   Product Team: bestProduct() = the same rule as the Overview Top 3: enough audited SKUs and at or under the error rate set in Settings.
   //   Audit Team:   the auditor who found the most error types that week (same order as the Overview "Top 3 - Audit Team"; user's rule, 2026-11-26).
-  // Default = the latest week that has data (uploaded data is not always from this calendar week). Worked out fresh on every request.
+  //                 auditAttr = the same, attribute based: the auditor who marked the most attributes wrong (user's request, 2026-12-07).
+  // Default = the latest week (or month) that has data (uploaded data is not always from this calendar week). Worked out fresh on every request.
   r.get('/champions', wrap(async (req, res) => {
     const [settings, errTypes] = await Promise.all([getSettings(db), getErrorTypes(db)]);
     const weeks = (await db.all('SELECT DISTINCT week_start AS w FROM audit_records ORDER BY week_start DESC LIMIT 16')).map((x) => x.w);
-    if (!weeks.length) return res.json({ week: null, weeks: [], product: [], audit: [], minSample: settings.minSample, teamErrorRate: null });
+    const months = (await db.all('SELECT DISTINCT month AS m FROM audit_records ORDER BY month DESC LIMIT 24')).map((x) => x.m);
+    const askedMonth = String(req.query.month || '').trim(); const period = req.query.period === 'month' || askedMonth ? 'month' : 'week';
+    if (!weeks.length) return res.json({ period, month: null, months, week: null, weeks: [], product: [], audit: [], auditAttr: [], minSample: settings.minSample, teamErrorRate: null });
     const asked = String(req.query.week || '').trim();
     const start = asked ? weekStart(parseFilters({ week: asked }).from) : weeks[0];
-    const recs = await loadRecords(db, { from: start, to: weekEnd(start) }, errTypes);
+    const month = askedMonth || months[0];
+    const range = period === 'month' ? parseFilters({ month }) : { from: start, to: weekEnd(start) };
+    const recs = await loadRecords(db, { from: range.from, to: range.to }, errTypes);
     const totalRecords = recs.filter((x) => x.auditorId != null).length;
     const members = contentTeam(recs, errTypes, settings);
-    const pm = (m) => ({ id: m.id, name: m.name, errorRate: m.errorRate, samples: m.samples, errorSkus: m.errorSkus, attrErrorRate: m.attrErrorRate ?? null, attrErrors: m.attrErrors ?? null, attrsAudited: m.attrsAudited ?? null });
-    // SKU based: lowest SKU error %; attribute based: lowest attribute error % (both among people with enough audited SKUs; the best 3, whatever their %)
-    const product = members.filter((m) => m.rank != null).slice(0, 3).map(pm);
-    const productAttr = members.filter((m) => m.rank != null && m.attrsAvailable && m.attrErrorRate != null && m.attrsAudited > 0)
-      .sort((a, b) => a.attrErrorRate - b.attrErrorRate || b.attrsAudited - a.attrsAudited || a.attrErrors - b.attrErrors).slice(0, 3).map(pm);
+    const product = bestProduct(members, settings, 'sku'); const productAttr = bestProduct(members, settings, 'attribute');
     const team = metrics(recs);
-    const audit = auditTeam(recs, errTypes).filter((a) => a.classifications > 0).sort(byErrorsFound).slice(0, 3)
-      .map((a) => ({ id: a.id, name: a.name, classifications: a.classifications, errorSkus: a.errorSkus, skusAudited: a.skusAudited, records: a.records, cases: a.cases, closedCases: a.closedCases, sharePct: totalRecords ? Math.round((a.records / totalRecords) * 100) : null }));
-    res.json({ week: { start, end: weekEnd(start) }, weeks, latest: start === weeks[0], teamErrorRate: team.errorRate, teamAttrErrorRate: team.attrsAvailable ? team.attrErrorRate : null, minSample: settings.minSample, product, productAttr, audit });
+    const am = (a) => ({ id: a.id, name: a.name, classifications: a.classifications, errorSkus: a.errorSkus, skusAudited: a.skusAudited, records: a.records, cases: a.cases, closedCases: a.closedCases, attrErrors: a.attrErrors ?? null, attrsAudited: a.attrsAudited ?? null, sharePct: totalRecords ? Math.round((a.records / totalRecords) * 100) : null });
+    const auditors = auditTeam(recs, errTypes);
+    const audit = auditors.filter((a) => a.classifications > 0).sort(byErrorsFound).slice(0, 3).map(am);
+    const auditAttr = auditors.filter((a) => a.attrsAvailable && a.attrErrors > 0).sort((a, b) => b.attrErrors - a.attrErrors || byErrorsFound(a, b)).slice(0, 3).map(am);
+    res.json({ period, month: period === 'month' ? month : null, months, week: period === 'week' ? { start, end: weekEnd(start) } : null, weeks, latest: period === 'month' ? month === months[0] : start === weeks[0], teamErrorRate: team.errorRate, teamAttrErrorRate: team.attrsAvailable ? team.attrErrorRate : null, minSample: settings.minSample, target: settings.errorTargetPct, ranked: members.filter((m) => m.rank != null).length, product, productAttr, audit, auditAttr });
   }));
 
   r.get('/overview', wrap(async (req, res) => {
